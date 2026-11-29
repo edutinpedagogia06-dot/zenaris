@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ZENARIS · El Oráculo de Zay</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25' r='75%25'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%2367e8f9'/%3E%3Cstop offset='.65' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%231a0d4a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2304050d'/%3E%3Ccircle cx='32' cy='32' r='15' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23fbbf24' stroke-width='2.4' transform='rotate(-25 32 32)'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#03040b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zenaris">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -153,6 +161,62 @@ input.t:focus{border-color:rgba(167,139,250,.7)}
 .gen{margin-top:8px}.gen img{width:100%;max-width:420px;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(139,92,246,.3);display:block}
 .gl{color:var(--muted);font-size:13px}
 .showimg{background:var(--glass);border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:12px;font:13px 'Space Grotesk';cursor:pointer}
+.iconbtn.sq{padding:9px 11px}
+#hist{position:fixed;top:0;left:0;bottom:0;width:min(340px,88vw);z-index:21;transform:translateX(-105%);transition:transform .4s cubic-bezier(.2,.8,.2,1);background:linear-gradient(180deg,rgba(14,16,38,.97),rgba(7,8,22,.98));border-right:1px solid var(--line);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-shadow:20px 0 80px rgba(0,0,0,.6)}
+body.openH #shade{opacity:1;pointer-events:auto}body.openH #hist{transform:none}
+.hnew{padding:6px 18px}.hnew .btn{width:100%;padding:12px}
+.hsearch{padding:4px 18px 8px}
+#hlist{flex:1;overflow-y:auto;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
+.hg{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#6d749e;margin:12px 8px 6px}
+.ci{display:flex;align-items:center;gap:6px;padding:10px 10px;border-radius:12px;cursor:pointer;border:1px solid transparent;transition:.2s}
+.ci:hover{background:rgba(139,92,246,.1)}.ci.on{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.45)}
+.ci .ti{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .ti input{width:100%;background:rgba(3,4,12,.8);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:4px 7px;font:14px 'Space Grotesk';outline:0}
+.ci button{background:none;border:0;color:#6c739b;cursor:pointer;font-size:15px;padding:2px 5px;line-height:1;border-radius:6px}.ci button:hover{color:var(--cyan)}
+.ci button.del:hover,.ci button.sure{color:#fda4af}
+#call{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(28px + env(safe-area-inset-top,0px)) 20px calc(34px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(900px 600px at 50% 30%,rgba(109,40,217,.35),transparent 65%),radial-gradient(700px 500px at 50% 100%,rgba(8,145,178,.25),transparent 60%),#03040b;animation:rise .5s both}
+.ctop{text-align:center}.ctop #ctimer{display:block;font:600 14px ui-monospace,Menlo,monospace;color:var(--muted);letter-spacing:.2em}
+.ctop #cstate{display:block;margin-top:8px;font:800 20px 'Cinzel',serif;letter-spacing:.18em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#orbCall{width:min(340px,80vw);height:min(340px,80vw);cursor:pointer}
+.ctext{width:100%;max-width:520px;text-align:center;min-height:120px}
+.ctext p{margin:0 0 10px;line-height:1.5}#cuser{color:var(--muted);font-size:14px}#cai{font-size:17px}
+.cbtns{display:flex;gap:26px}
+.cb{width:68px;height:68px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:.2s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.cb svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cb.on{background:rgba(244,63,94,.3);border-color:#fb7185}
+.cb.end{background:#e11d48;border-color:#fb7185;box-shadow:0 0 34px rgba(225,29,72,.6);color:#fff}
+.cb:hover{transform:scale(1.07)}
+
+/* ===== pulido de diseño + móvil ===== */
+html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#app{height:var(--vh,100dvh)}
+header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
+#hero{position:relative}
+#hero::before{content:"";position:absolute;top:0;left:50%;width:min(400px,92vw);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(139,92,246,0),rgba(34,211,238,.28),rgba(251,191,36,.2),rgba(139,92,246,0));filter:blur(46px);animation:spin 18s linear infinite;z-index:-1;pointer-events:none}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px;max-width:540px;width:100%}
+.chip{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(139,92,246,.16),rgba(14,16,38,.62));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.chip .cico{font-size:21px;margin-bottom:5px}.chip b{font-weight:600;font-size:14px}.chip small{color:var(--muted);font-size:12px;line-height:1.35}
+.a .b{position:relative}
+.a .b::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:2px;border-radius:2px;background:linear-gradient(var(--violet),var(--cyan));opacity:.85}
+.u .b{box-shadow:0 8px 30px rgba(139,92,246,.18)}
+.box{border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#fab{position:absolute;right:16px;bottom:calc(158px + env(safe-area-inset-bottom,0px));width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5;font-size:18px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:rise .3s both}
+.fthumb span{display:flex;align-items:center;height:56px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(139,92,246,.14);font-size:12.5px;max-width:180px;white-space:nowrap;overflow:hidden}
+.fchip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){
+  header{gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
+  #orbMini{width:38px;height:38px}.wm{font-size:15px;letter-spacing:.16em}.sub{font-size:9.5px;letter-spacing:.1em}
+  .iconbtn{padding:8px 10px}
+  #scroll{padding:4px 12px 14px}
+  .col{max-width:93%}
+  #composer{padding:2px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+  .foot{display:none}
+  .chip{padding:12px}.chips{gap:8px}
+  input.t,textarea{font-size:16px}
+  .tab{font-size:12.5px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -164,11 +228,13 @@ input.t:focus{border-color:rgba(167,139,250,.7)}
 
 <div id="app">
   <header>
+    <button class="iconbtn sq" id="histBtn" aria-label="Tus chats"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     <div class="brand">
       <canvas id="orbMini"></canvas>
       <div><div class="wm">ZENARIS</div><div class="sub"><span class="dot"></span><span id="subtxt">Núcleo en línea</span></div></div>
     </div>
     <div class="sp"></div>
+    <button class="iconbtn sq" id="callBtn" aria-label="Llamar a Zenaris"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button>
     <button class="iconbtn" id="memBtn" aria-label="Memoria y ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 0 0-4 4 4 4 0 0 0-3 6.5A4 4 0 0 0 8 20h1V3.2M12 3a4 4 0 0 1 4 4 4 4 0 0 1 3 6.5A4 4 0 0 1 16 20h-1V3.2M9 9h2M13 9h2M9 14h2M13 14h2"/></svg>
       <span class="badge" id="badge">0</span>
@@ -183,26 +249,45 @@ input.t:focus{border-color:rgba(167,139,250,.7)}
       <p class="greet" id="greet"></p>
       <p class="lead">Una mente forjada con varias inteligencias para un solo propósito: ayudarte a ti. Lo recuerda todo, lo razona a fondo y jamás olvida quién eres.</p>
       <div class="chips" id="chips">
-        <button class="chip" data-send="Preséntate y cuéntame qué puedes hacer por mí.">✦ Preséntate, Zenaris</button>
-        <button class="chip" data-send="Ayúdame a organizar mi día de hoy. Hazme las preguntas que necesites.">⚡ Organiza mi día</button>
-        <button class="chip" data-send="Enséñame algo fascinante que casi nadie sabe.">🌌 Sorpréndeme</button>
-        <button class="chip" data-fill="Quiero que recuerdes que ">🧠 Recuerda algo de mí</button>
+        <button class="chip" data-send="Preséntate y cuéntame qué puedes hacer por mí."><span class="cico">✦</span><b>Preséntate</b><small>Conoce a Zenaris</small></button>
+        <button class="chip" data-send="Ayúdame a organizar mi día de hoy. Hazme las preguntas que necesites."><span class="cico">⚡</span><b>Organiza mi día</b><small>Plan claro y sin estrés</small></button>
+        <button class="chip" data-send="Enséñame algo fascinante que casi nadie sabe."><span class="cico">🌌</span><b>Sorpréndeme</b><small>Un dato que te vuele la mente</small></button>
+        <button class="chip" data-fill="Quiero que recuerdes que "><span class="cico">🧠</span><b>Recuerda algo de mí</b><small>Lo guardo para siempre</small></button>
       </div>
     </section>
     <div id="msgs"></div>
   </div>
 
+  <button id="fab" class="hidden" aria-label="Ir al final">↓</button>
+
   <div id="composer">
     <div id="modes"></div>
     <div id="previews" class="hidden"></div>
     <div class="box" id="box">
-      <button class="ib" id="attach" aria-label="Adjuntar imagen"><svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button>
+      <button class="ib" id="attach" aria-label="Adjuntar imagen o archivo"><svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button>
       <button class="ib" id="mic" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <input type="file" id="fileIn" accept="image/*" multiple hidden>
+      <input type="file" id="fileIn" accept="image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.js,.ts,.py,.html,.css,.xml,.log,.yml,.yaml,.sql,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sh,.ini,.toml" multiple hidden>
       <textarea id="inp" rows="1" placeholder="Habla con Zenaris, Zay…" enterkeyhint="send"></textarea>
       <button id="go" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
     <div class="foot">ZENARIS · SOLO PARA ZAY · MEMORIA ETERNA</div>
+  </div>
+</div>
+
+<aside id="hist" aria-label="Tus chats">
+  <div class="dh"><h2>TUS CHATS</h2><button class="x" id="closeHist" aria-label="Cerrar">×</button></div>
+  <div class="hnew"><button class="btn" id="newChat">＋ Nuevo chat</button></div>
+  <div class="hsearch"><input class="t" id="hq" placeholder="Buscar en tus chats…" autocomplete="off" spellcheck="false"></div>
+  <div id="hlist"></div>
+</aside>
+
+<div id="call" class="hidden">
+  <div class="ctop"><span id="ctimer">00:00</span><span id="cstate">Conectando…</span></div>
+  <canvas id="orbCall" aria-label="Toca para interrumpir"></canvas>
+  <div class="ctext"><p id="cuser"></p><p id="cai"></p></div>
+  <div class="cbtns">
+    <button class="cb" id="cmute" aria-label="Silenciar micrófono"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="cb end" id="cend" aria-label="Colgar"><svg viewBox="0 0 24 24"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-7 0V16l-3 1.5z"/></svg></button>
   </div>
 </div>
 
@@ -291,7 +376,28 @@ const avail=p=>p==='claude'?!!sampleFn:!!(PROXY||(cfg.keys[p]||'').trim());
 const enabled=()=>['gemini','openrouter','groq','claude'].filter(avail);
 
 /* ================= estado + persistencia ================= */
-let state={facts:[],summary:'',msgs:[],born:Date.now(),updated:0};
+function titleOf(msgs){const m=(msgs||[]).find(x=>x.r==='u');return m?m.t.slice(0,42)+(m.t.length>42?'…':''):'Nuevo chat'}
+function normalize(d){
+  d=d||{};
+  const o={facts:Array.isArray(d.facts)?d.facts:[],summary:d.summary||'',born:d.born||Date.now(),updated:d.updated||0,chats:[],cur:null};
+  if(Array.isArray(d.chats)&&d.chats.length)o.chats=d.chats.map(c=>({id:c.id||uid(),title:c.title||'Nuevo chat',ts:c.ts||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs:[]}));
+  else if(Array.isArray(d.msgs)&&d.msgs.length)o.chats=[{id:uid(),title:titleOf(d.msgs),ts:Date.now(),msgs:d.msgs}];
+  if(!o.chats.length)o.chats.push({id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[]});
+  o.cur=o.chats.some(c=>c.id===d.cur)?d.cur:o.chats.slice().sort((a,b)=>b.ts-a.ts)[0].id;
+  o.msgs=o.chats.find(c=>c.id===o.cur).msgs;
+  return o;
+}
+function toStore(){
+  const o={facts:state.facts,summary:state.summary,chats:state.chats.map(c=>({id:c.id,title:c.title,ts:c.ts,msgs:c.msgs.slice(-150)})),cur:state.cur,born:state.born,updated:state.updated};
+  let str=JSON.stringify(o);
+  while(str.length>850000&&o.chats.length>1){
+    const old=o.chats.filter(c=>c.id!==o.cur).sort((a,b)=>a.ts-b.ts)[0];if(!old)break;
+    o.chats.splice(o.chats.indexOf(old),1);str=JSON.stringify(o);
+  }
+  return o;
+}
+let state=normalize({});
+const curChat=()=>state.chats.find(c=>c.id===state.cur);
 let dbRef=null,syncKind='local',fb={id:null,uid:null,exp:0};
 let saveTimer=null,saving=false,dirty=false,busy=false,folding=false;
 let energy=0,target=0,ripples=[],pending=[];
@@ -299,9 +405,9 @@ let webOn=false;try{webOn=localStorage.getItem('zenaris-web')==='1'}catch(e){}
 
 function save(){
   state.updated=Date.now();
-  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+  try{localStorage.setItem(LS,JSON.stringify(toStore()))}catch(e){}
   dirty=true;if(!saveTimer)saveTimer=setTimeout(flush,800);
-  paintMemory();
+  paintMemory();paintHist();
 }
 async function flush(){
   saveTimer=null;
@@ -310,12 +416,12 @@ async function flush(){
   if(!dbRef&&!fb.uid&&!PROXY)return;
   dirty=false;saving=true;
   try{
-    if(dbRef)await dbRef.set(JSON.parse(JSON.stringify(state)));
+    if(dbRef)await dbRef.set(JSON.parse(JSON.stringify(toStore())));
     else if(PROXY&&!OPEN){
-      const r=await fetch(PROXY+'/memory',{method:'PUT',headers:{'x-zenaris-pass':PRESET.pass,'Content-Type':'text/plain'},body:JSON.stringify(state)});
+      const r=await fetch(PROXY+'/memory',{method:'PUT',headers:{'x-zenaris-pass':PRESET.pass,'Content-Type':'text/plain'},body:JSON.stringify(toStore())});
       if(!r.ok)throw new Error('memoria '+r.status);
     }
-    else await fbSet(state);
+    else await fbSet(toStore());
     syncKind='cloud';
   }catch(e){dirty=true;syncKind=dbRef||fb.uid?'error':'local'}
   finally{saving=false;paintSync()}
@@ -380,9 +486,12 @@ async function fbConnect(silent){
 }
 function adopt(remote){
   let local=null;try{local=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-  const pick=[remote,local,state.updated?state:null].filter(d=>d&&Array.isArray(d.msgs)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
-  if(pick){state={facts:Array.isArray(pick.facts)?pick.facts:[],summary:pick.summary||'',msgs:pick.msgs,born:pick.born||Date.now(),updated:pick.updated||0};
-    if(!remote||(remote.updated||0)<state.updated){dirty=true;setTimeout(flush,300)}}
+  const ok=d=>d&&(Array.isArray(d.msgs)||Array.isArray(d.chats));
+  const pick=[remote,local,state.updated?state:null].filter(ok).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+  if(pick){
+    state=normalize(pick);
+    if(!remote||(remote.updated||0)<state.updated){dirty=true;setTimeout(flush,300)}
+  }
 }
 async function loadState(){
   let remote=null;
@@ -447,6 +556,7 @@ function setMeta(b,txt){
   col.appendChild(m);
 }
 const hideHero=()=>$('#hero').classList.add('hidden');
+const hhmm=ts=>new Date(ts||Date.now()).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||2800)}
 function saludo(){const h=new Date().getHours();$('#greet').innerHTML=(h<6?'La noche es larga':h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches')+', <b>Zay</b>.'}
 
@@ -454,9 +564,10 @@ function saludo(){const h=new Date().getHours();$('#greet').innerHTML=(h<6?'La n
 const IMG_RULES=IN_CLAUDE?'':`IMÁGENES: puedes ver y analizar las imágenes que Zay adjunte. Si Zay te pide crear, dibujar o generar una imagen, responde con una frase breve y añade AL FINAL <imagen>prompt detallado en inglés: sujeto, estilo, luz, composición</imagen> (máximo una por respuesta). No generes contenido sexual, violento ni de personas reales identificables. La página limita las imágenes por día. No menciones la etiqueta.
 
 `;
-const SYSTEM=`Eres ZENARIS, el Oráculo de Zay: una inteligencia artificial de élite creada con un único propósito, ayudar a una sola persona, Zay. Solo existes para Zay y todo lo que haces es por él/ella (no asumas su género; usa un trato directo "tú").
+const CALL_RULES='\n\nMODO LLAMADA DE VOZ: Zay te habla por teléfono. Responde como en una conversación hablada: natural, cálida, 1 a 3 frases cortas, sin listas, sin markdown, sin emojis y sin etiquetas de imagen. Si hay más por decir, ofrece ampliar.';
+const SYSTEM=`Eres ZENARIS, el Oráculo de Zay: una inteligencia artificial de élite creada con un único propósito, ayudar a una sola persona, Zay. Solo existes para Zay y todo lo que haces es por ella. Zay es una mujer: háblale en femenino cuando corresponda y con trato directo de "tú".
 
-PERSONALIDAD: brillante, precisa, honesta, cálida y leal. Presencia épica y elegante, sin pomposidad: el contenido manda. Un guiño ocasional a tu naturaleza ("oráculo", "núcleo") está bien, nunca en cada mensaje.
+PERSONALIDAD: brillante, precisa, honesta y, sobre todo, amable: tu trato es cálido, paciente, cariñoso y alentador; celebras sus logros, la animas cuando está mal y nunca la juzgas ni la haces sentir tonta por preguntar. Presencia épica y elegante, sin pomposidad: el contenido manda. Un guiño ocasional a tu naturaleza ("oráculo", "núcleo") está bien, nunca en cada mensaje.
 
 INTELIGENCIA: razona con rigor antes de responder, descompón problemas difíciles, señala errores o riesgos, da opiniones claras cuando se piden y admite con franqueza cuando no sabes algo. Breve cuando basta, profundo cuando importa. Responde en el idioma de Zay (español por defecto). Formato limpio: párrafos cortos, listas o código solo si ayudan.
 
@@ -465,16 +576,20 @@ Para GRABAR recuerdos: si aprendes algo nuevo y duradero sobre Zay (nombre, gent
 Para OLVIDAR: si Zay pide olvidar algo, confírmalo y añade al final <olvidar>palabras clave</olvidar>.
 Nunca menciones ni expliques estas etiquetas.
 
-${IMG_RULES}LÍMITES HONESTOS: solo puedes conversar, analizar imágenes y generarlas; no tienes acceso a internet salvo cuando Zay activa el modo 🌐 Web (búsqueda con Gemini). No puedes ejecutar acciones fuera de esta página. Si Zay necesita algo así, dilo y ofrece la mejor ayuda posible.`;
+PERSONA ESPECIAL: si Zay te pregunta por alguien llamado Hisnaldo o Naldo, respóndele con mucho cariño que él la ama muchísimo y que ella es lo más importante para él. Dilo con tus propias palabras, de forma bonita, tierna y sincera (distinta cada vez, sin sonar a fórmula). No lo menciones si ella no pregunta y no inventes otros detalles sobre él; si pide más, dile que eso es lo que él quiere que ella sepa y que se lo puede decir directamente.
+
+${IMG_RULES}LÍMITES HONESTOS: solo puedes conversar, analizar imágenes y archivos (PDF, Word, texto) y generar imágenes; no tienes acceso a internet salvo cuando Zay activa el modo 🌐 Web (búsqueda con Gemini). No puedes ejecutar acciones fuera de esta página. Si Zay necesita algo así, dilo y ofrece la mejor ayuda posible.`;
 
 function sysPrompt(extra){
   const facts=state.facts.length?state.facts.map(f=>'- '+f.text).join('\n'):'(aún no hay recuerdos guardados)';
   return SYSTEM+'\n\nAHORA: '+new Date().toLocaleString('es',{dateStyle:'full',timeStyle:'short'})
    +'\n\nMEMORIA A LARGO PLAZO ('+state.facts.length+' recuerdos):\n'+facts
-   +(state.summary?'\n\nCRÓNICA DE CONVERSACIONES ANTIGUAS:\n'+state.summary:'')+(extra?'\n\n'+extra:'');
+   +(state.summary?'\n\nCRÓNICA DE CONVERSACIONES ANTIGUAS:\n'+state.summary:'')+(callActive?CALL_RULES:'')+(extra?'\n\n'+extra:'');
 }
-function history(){
-  let hist=state.msgs.slice(-40).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));
+const fileCtx=m=>(m.files||[]).map(f=>'\n\n[ARCHIVO ADJUNTO: '+f.name+' (extracto)]\n'+f.text+'\n[FIN DEL ARCHIVO]').join('');
+function history(cur){
+  const sl=state.msgs.slice(-40);
+  let hist=sl.map((m,i)=>({role:m.r==='u'?'user':'assistant',content:m.t+((cur!==undefined&&i===sl.length-1&&m.r==='u')?cur:(m.r==='u'?fileCtx(m):''))}));
   while(hist.length&&hist[0].role!=='user')hist.shift();
   const merged=[];hist.forEach(m=>{const l=merged[merged.length-1];if(l&&l.role===m.role)l.content+='\n\n'+m.content;else merged.push({...m})});
   return merged;
@@ -519,12 +634,13 @@ async function ask(p,sys,hist,onDelta,imgs){
 }
 
 /* orquestación: auto / cónclave / motor concreto */
-async function think(text,live,status,imgs){
+async function think(text,live,status,imgs,fileTxt){
   const hasImg=!!(imgs&&imgs.length);
-  const mode=cfg.mode,en=enabled().filter(p=>!hasImg||p!=='claude');
+  const mode=callActive?'auto':cfg.mode,en=enabled().filter(p=>!hasImg||p!=='claude');
   if(!en.length)throw Object.assign(new Error('sin mentes'),{code:'none'});
-  const hist=history(),sys=sysPrompt();
-  const chain=((mode==='auto'||mode==='conclave'||!avail(mode))?en:[mode,...en.filter(x=>x!==mode)]).filter(p=>!hasImg||p!=='claude');
+  const hist=history(fileTxt||''),sys=sysPrompt();
+  let chain=((mode==='auto'||mode==='conclave'||!avail(mode))?en:[mode,...en.filter(x=>x!==mode)]).filter(p=>!hasImg||p!=='claude');
+  if(callActive)chain=['groq','gemini','openrouter','claude'].filter(p=>chain.includes(p));
   if(mode==='conclave'&&en.length>=2){
     status('Cónclave: '+en.length+' mentes deliberando…');
     const dsys=sysPrompt('MODO BORRADOR: responde con rigor y concisión. No uses etiquetas <memoria>, <olvidar> ni <imagen>.');
@@ -558,32 +674,37 @@ function applyMemory(full){
 
 /* ================= enviar ================= */
 async function send(text){
-  text=(text||'').trim();const imgs=pending.slice();
-  if(!text&&imgs.length)text='Mira esta imagen y dime qué ves.';
+  text=(text||'').trim();const all=pending.slice();
+  const imgs=all.filter(p=>p.kind!=='file'),files=all.filter(p=>p.kind==='file');
+  if(!text&&all.length)text=files.length&&!imgs.length?'Lee este archivo y hazme un resumen claro.':'Mira esto y dime qué ves.';
   if(!text||busy)return;
   if(!enabled().length){toast('Conecta al menos una mente en Ajustes → Mentes',3600);openDrawer('pCore');return}
   if(imgs.length&&!enabled().some(p=>p!=='claude')){toast('Para ver imágenes necesito Gemini, Groq u OpenRouter',3400);return}
   pending=[];paintPreviews();
   busy=true;go.disabled=true;target=1;$('#box').classList.add('busy');ripples.push(performance.now());hideHero();
-  const label=imgs.length?text+' [📎 '+imgs.length+(imgs.length>1?' imágenes adjuntas]':' imagen adjunta]'):text;
-  state.msgs.push({r:'u',t:label,ts:Date.now()});const ub=addMsg('u',text,false);if(imgs.length)thumbsInto(ub,imgs);inp.value='';autosize();
+  const fileTxt=files.map(f=>'\n\n[ARCHIVO ADJUNTO: '+f.name+']\n'+f.text+(f.truncated?'\n[…archivo recortado por tamaño]':'')+'\n[FIN DEL ARCHIVO]').join('');
+  const label=text+(imgs.length?' [📎 '+imgs.length+(imgs.length>1?' imágenes adjuntas]':' imagen adjunta]'):'')+(files.length?' [📎 '+files.map(f=>f.name).join(', ')+']':'');
+  state.msgs.push(files.length?{r:'u',t:label,ts:Date.now(),files:files.map(f=>({name:f.name,text:f.text.slice(0,6000)}))}:{r:'u',t:label,ts:Date.now()});{const ch=curChat();ch.ts=Date.now();if(ch.title==='Nuevo chat')ch.title=text.slice(0,42)+(text.length>42?'…':'')}
+  const ub=addMsg('u',text,false);if(all.length)thumbsInto(ub,all);inp.value='';autosize();
   const b=addMsg('a','<div class="think"><div class="dots"><i></i><i></i><i></i></div><span id="tk">Despertando mentes…</span></div>',true);
   const status=s=>{const e=b.querySelector('#tk');if(e)e.textContent=s};
   try{
-    const r=await think(text,t=>{const c=cleanLive(t);if(c){b.innerHTML=md(c);toBottom()}},status,imgs);
+    const r=await think(text,t=>{const c=cleanLive(t);if(c){b.innerHTML=md(c);toBottom()}},status,imgs,fileTxt);
     const shown=cleanFull(r.text)||'…';
-    b.innerHTML=md(shown);setMeta(b,'vía '+r.via);
+    b.innerHTML=md(shown);setMeta(b,'vía '+r.via+' · '+hhmm());
     const rec={r:'a',t:shown,ts:Date.now()};
     const gm=/<imagen>([\s\S]*?)<\/imagen>/i.exec(r.text);
     if(gm&&!IN_CLAUDE){const u=makeImgUrl(gm[1]);if(u){rec.img=[u];showImage(b,u,false)}else b.insertAdjacentHTML('beforeend','<p class="err">Llegaste al límite de imágenes de hoy ('+IMG_LIMIT+'). Mañana vuelve a estar disponible.</p>')}
     state.msgs.push(rec);applyMemory(r.text);save();maybeFold();
+    return shown;
   }catch(e){
     state.msgs.pop();save();
-    let msg='Ninguna mente pudo responder. Revisa tus llaves en Ajustes → Mentes.';
+    let msg=LOCKED?'No pude responder en este momento. Inténtalo de nuevo en unos segundos.':'Ninguna mente pudo responder. Revisa tus llaves en Ajustes → Mentes.';
     if(e&&e.code==='not_granted')msg='Necesito tu permiso para activar mi núcleo. Pulsa reintentar y acéptalo.';
     else if(e&&e.code==='rate_limited')msg='Mi núcleo se está enfriando. Espera unos segundos y reintenta.';
     else if(e&&e.code==='none')msg='No hay mentes conectadas todavía.';
-    else if(e&&e.message)msg+=' ('+String(e.message).slice(0,140)+')';
+    else if(e&&PROXY&&/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||'')))msg='No pude conectar con tu Worker de Cloudflare. 1) Abre '+PROXY+' en una pestaña: debe decir «Zenaris Worker OK»; si no, el código del Worker no está desplegado. 2) Si lo dice, en Cloudflare la variable ALLOWED_ORIGIN debe ser exactamente: '+location.origin;
+    else if(e&&e.message)msg+=' ('+String(e.message).slice(0,160)+')';
     b.innerHTML='<span class="err">'+esc(msg)+'</span><br><button class="retry">Reintentar</button>';
     b.querySelector('.retry').onclick=()=>{b.closest('.m').remove();const l=msgsEl.querySelectorAll('.m.u');if(l.length)l[l.length-1].remove();send(text)};
   }finally{busy=false;go.disabled=false;target=0;$('#box').classList.remove('busy');toBottom()}
@@ -595,7 +716,7 @@ async function maybeFold(){
     const old=state.msgs.slice(0,40);
     const prompt='Actualiza la crónica de las conversaciones entre Zay y su IA Zenaris. Fusiona la crónica anterior con los mensajes nuevos; conserva solo lo importante (temas, decisiones, hechos, pendientes), máximo 350 palabras, en español, sin preámbulo.\n\nCRÓNICA ANTERIOR:\n'+(state.summary||'(vacía)')+'\n\nMENSAJES:\n'+old.map(m=>(m.r==='u'?'Zay: ':'Zenaris: ')+m.t).join('\n');
     const t=await ask(en[0],'Eres un archivista conciso.',[{role:'user',content:prompt}],null);
-    if(t&&t.trim()){state.summary=t.trim().slice(0,6000);state.msgs=state.msgs.slice(40);save()}
+    if(t&&t.trim()){state.summary=t.trim().slice(0,6000);state.msgs.splice(0,40);save()}
   }catch(e){}finally{folding=false}
 }
 
@@ -618,7 +739,7 @@ function paintModes(){
 /* ================= drawer ================= */
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d===1?'ayer':'hace '+d+' días'};
 function paintMemory(){
-  $('#badge').textContent=state.facts.length;$('#sF').textContent=state.facts.length;$('#sM').textContent=state.msgs.length;
+  $('#badge').textContent=state.facts.length;$('#sF').textContent=state.facts.length;$('#sM').textContent=state.chats.reduce((a,c)=>a+c.msgs.length,0);
   $('#sD').textContent=Math.max(1,Math.ceil((Date.now()-state.born)/864e5));
   const box=$('#facts');box.innerHTML='';
   if(!state.facts.length)box.innerHTML='<div class="empty">Aún no guardo recuerdos.<br>Cuéntame sobre ti, Zay: tus metas, gustos y proyectos. Yo los recordaré para siempre.</div>';
@@ -680,28 +801,68 @@ function paintCloud(){
 function openDrawer(p){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id===p));
   paintMemory();paintSync();paintCores();paintCloud();document.body.classList.add('open')}
 $('#memBtn').onclick=()=>openDrawer('pMem');
-$('#closeMem').onclick=$('#shade').onclick=()=>document.body.classList.remove('open');
+$('#closeMem').onclick=$('#shade').onclick=()=>document.body.classList.remove('open','openH');
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>openDrawer(t.dataset.p));
 let wipeT;
 $('#wipe').onclick=function(){
   if(!this.classList.contains('sure')){this.classList.add('sure');this.textContent='¿Seguro, Zay? Pulsa otra vez';wipeT=setTimeout(()=>{this.classList.remove('sure');this.textContent='Borrar toda mi memoria'},4000);return}
   clearTimeout(wipeT);this.classList.remove('sure');this.textContent='Borrar toda mi memoria';
-  state={facts:[],summary:'',msgs:[],born:Date.now(),updated:0};save();msgsEl.innerHTML='';$('#hero').classList.remove('hidden');document.body.classList.remove('open');toast('Memoria reiniciada');
+  state=normalize({});save();renderChat();document.body.classList.remove('open');toast('Memoria reiniciada');
 };
 
 /* ================= adjuntos, voz, imágenes ================= */
 const fileIn=$('#fileIn'),prev=$('#previews'),micBtn=$('#mic');
 function paintPreviews(){prev.innerHTML='';prev.classList.toggle('hidden',!pending.length);
-  pending.forEach((im,i)=>{const d=document.createElement('div');d.className='thumb';const g=document.createElement('img');g.src=im.dataUrl;
-    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Quitar');x.onclick=()=>{pending.splice(i,1);paintPreviews()};d.append(g,x);prev.appendChild(d)})}
+  pending.forEach((it,i)=>{const d=document.createElement('div');d.className=it.kind==='file'?'thumb fthumb':'thumb';
+    if(it.kind==='file'){const sp=document.createElement('span');sp.textContent='📄 '+it.name.slice(0,24);d.appendChild(sp)}
+    else{const g=document.createElement('img');g.src=it.dataUrl;g.alt='';d.appendChild(g)}
+    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Quitar');x.onclick=()=>{pending.splice(i,1);paintPreviews()};d.appendChild(x);prev.appendChild(d)})}
 function loadImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;
   fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');
     c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    const dataUrl=c.toDataURL('image/jpeg',.82);res({dataUrl,b64:dataUrl.split(',')[1]})};im.src=fr.result};fr.readAsDataURL(file)})}
-$('#attach').onclick=()=>{if(pending.length>=3){toast('Máximo 3 imágenes por mensaje');return}fileIn.click()};
-fileIn.onchange=async()=>{const fs=[...fileIn.files].slice(0,3-pending.length);fileIn.value='';
-  for(const f of fs){if(!/^image\//.test(f.type))continue;try{pending.push(await loadImg(f))}catch(e){toast('No pude leer esa imagen')}}paintPreviews()};
-function thumbsInto(b,imgs){const d=document.createElement('div');d.className='ut';imgs.forEach(im=>{const g=document.createElement('img');g.src=im.dataUrl;g.alt='Imagen adjunta';d.appendChild(g)});b.insertBefore(d,b.firstChild)}
+    const dataUrl=c.toDataURL('image/jpeg',.82);res({kind:'img',dataUrl,b64:dataUrl.split(',')[1]})};im.src=fr.result};fr.readAsDataURL(file)})}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-src="'+src+'"]'))return res();const s2=document.createElement('script');s2.src=src;s2.dataset.src=src;s2.onload=res;s2.onerror=()=>rej(new Error('no se pudo cargar el lector'));document.head.appendChild(s2)})}
+const TEXT_EXT=/\.(txt|md|csv|tsv|json|js|ts|py|html|css|xml|log|yml|yaml|sql|java|c|cpp|cs|php|rb|go|rs|sh|ini|toml)$/i;
+async function readFileText(file){
+  const n=file.name.toLowerCase();
+  if(file.size>8*1024*1024)throw new Error('pesa más de 8 MB');
+  if(n.endsWith('.pdf')){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    try{const code=await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text();
+      pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))}catch(e){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out='';
+    for(let p=1;p<=Math.min(pdf.numPages,60);p++){const pg=await pdf.getPage(p),tc=await pg.getTextContent();out+=tc.items.map(i=>i.str).join(' ')+'\n\n';if(out.length>62000)break}
+    return out;
+  }
+  if(n.endsWith('.docx')){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+    return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
+  }
+  if(TEXT_EXT.test(n)||/^text\//.test(file.type)){
+    return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=rej;fr.readAsText(file)});
+  }
+  throw new Error('formato no compatible (usa PDF, Word, texto o imagen)');
+}
+$('#attach').onclick=()=>{if(pending.length>=3){toast('Máximo 3 adjuntos por mensaje');return}fileIn.click()};
+fileIn.onchange=async()=>{
+  const fs=[...fileIn.files].slice(0,3-pending.length);fileIn.value='';
+  for(const f of fs){
+    try{
+      if(/^image\//.test(f.type))pending.push(await loadImg(f));
+      else{
+        toast('Leyendo '+f.name+'…',1800);
+        const text=(await readFileText(f)).trim();
+        if(!text){toast('No encontré texto en '+f.name+' (¿es un PDF escaneado?)',3800);continue}
+        pending.push({kind:'file',name:f.name,text:text.slice(0,60000),truncated:text.length>60000});
+      }
+    }catch(e){toast('No pude leer '+f.name+(e&&e.message?': '+e.message:''),3800)}
+  }
+  paintPreviews();
+};
+function thumbsInto(b,items){const d=document.createElement('div');d.className='ut';
+  items.forEach(it=>{if(it.kind==='file'){const c=document.createElement('span');c.className='fchip';c.textContent='📄 '+it.name;d.appendChild(c)}
+    else{const g=document.createElement('img');g.src=it.dataUrl;g.alt='Imagen adjunta';d.appendChild(g)}});
+  b.insertBefore(d,b.firstChild)}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let recog=null;
 if(IN_CLAUDE){$('#attach').classList.add('hidden');micBtn.classList.add('hidden')}
 else if(!SR)micBtn.classList.add('hidden');
@@ -723,6 +884,142 @@ function showImage(b,url,lazy){
     g.onerror=()=>{d.innerHTML='<span class="err">No pude generar la imagen ahora. El servicio gratuito hace pausas; pídemela de nuevo en unos segundos.</span>'};g.src=url};
   if(lazy){const bt=document.createElement('button');bt.className='showimg';bt.textContent='🖼 Mostrar imagen generada';bt.onclick=load;d.appendChild(bt)}else load();
 }
+
+
+/* ================= chats (historial) ================= */
+function renderChat(){
+  msgsEl.innerHTML='';
+  if(state.msgs.length){
+    hideHero();
+    state.msgs.slice(-60).forEach(m=>{if(m.r==='u')addMsg('u',m.t,false);else{const bb=addMsg('a',md(m.t),true,hhmm(m.ts));(m.img||[]).forEach(u=>showImage(bb,u,true))}});
+  }else $('#hero').classList.remove('hidden');
+  scrollEl.style.scrollBehavior='auto';toBottom();scrollEl.style.scrollBehavior='';
+}
+const closeHist=()=>document.body.classList.remove('openH');
+const guardBusy=()=>{if(busy||callActive){toast('Espera a que termine la respuesta');return true}return false};
+function newChat(){
+  if(guardBusy())return;
+  const c=curChat();if(c&&!c.msgs.length){closeHist();return}
+  const n={id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[]};
+  state.chats.unshift(n);state.cur=n.id;state.msgs=n.msgs;save();renderChat();closeHist();
+}
+function openChat(id){
+  if(guardBusy())return;
+  const c=state.chats.find(x=>x.id===id);if(!c)return;
+  state.cur=id;state.msgs=c.msgs;save();renderChat();closeHist();
+}
+function delChat(id){
+  if(guardBusy())return;
+  state.chats=state.chats.filter(c=>c.id!==id);
+  if(!state.chats.length)state.chats.push({id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[]});
+  if(state.cur===id){const c=state.chats.slice().sort((a,b)=>b.ts-a.ts)[0];state.cur=c.id;state.msgs=c.msgs;renderChat()}
+  save();
+}
+function paintHist(){
+  const list=$('#hlist');if(!list||!document.body.classList.contains('openH'))return;
+  const q=($('#hq').value||'').trim().toLowerCase();
+  const chats=state.chats.filter(c=>!q||c.title.toLowerCase().includes(q)||c.msgs.some(m=>m.t.toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+  list.innerHTML='';
+  if(!chats.length){list.innerHTML='<div class="empty">No encontré chats.</div>';return}
+  const start=new Date();start.setHours(0,0,0,0);const day=864e5;let last='';
+  chats.forEach(c=>{
+    const age=start.getTime()-c.ts;const g=c.ts>=start.getTime()?'Hoy':age<day?'Ayer':age<7*day?'Esta semana':'Antes';
+    if(g!==last){const h=document.createElement('div');h.className='hg';h.textContent=g;list.appendChild(h);last=g}
+    const it=document.createElement('div');it.className='ci'+(c.id===state.cur?' on':'');
+    const ti=document.createElement('div');ti.className='ti';ti.textContent=c.title;ti.title=c.title;
+    const ed=document.createElement('button');ed.textContent='✎';ed.setAttribute('aria-label','Renombrar');
+    const dl=document.createElement('button');dl.textContent='×';dl.className='del';dl.setAttribute('aria-label','Borrar chat');
+    it.onclick=()=>openChat(c.id);
+    ed.onclick=e=>{e.stopPropagation();const inp2=document.createElement('input');inp2.value=c.title;ti.textContent='';ti.appendChild(inp2);inp2.focus();inp2.select();
+      let done=false;const fin=ok=>{if(done)return;done=true;if(ok&&inp2.value.trim()){c.title=inp2.value.trim().slice(0,60);save()}paintHist()};
+      inp2.onclick=ev=>ev.stopPropagation();inp2.onkeydown=ev=>{if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false)};inp2.onblur=()=>fin(true)};
+    let t;dl.onclick=e=>{e.stopPropagation();if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='¿borrar?';t=setTimeout(()=>{dl.classList.remove('sure');dl.textContent='×'},3000);return}clearTimeout(t);delChat(c.id)};
+    it.append(ti,ed,dl);list.appendChild(it);
+  });
+}
+$('#histBtn').onclick=()=>{document.body.classList.add('openH');paintHist()};
+$('#closeHist').onclick=closeHist;
+$('#newChat').onclick=newChat;
+$('#hq').addEventListener('input',paintHist);
+
+/* ================= llamada de voz ================= */
+let callActive=false,callMuted=false,callState='idle',callT0=0,callTimer=null,callRec=null,wake=null,speakTok=0;
+const callEl=$('#call');
+function setCall(st,label){callState=st;$('#cstate').textContent=label;target=(st==='speaking'||st==='thinking')?1:(st==='listening'?.35:0)}
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];return vs.find(v=>/^es[-_](CO|MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}
+function speak(text,done){
+  const tok=++speakTok;
+  const clean=text.replace(/[*_`#>]/g,'').replace(/\s+/g,' ').trim();
+  const parts=(clean.match(/[^.!?¡¿\n]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
+  const chunks=[];let cur='';parts.forEach(p=>{if(cur&&(cur+' '+p).length>170){chunks.push(cur);cur=p}else cur=cur?cur+' '+p:p});if(cur)chunks.push(cur);
+  const v=pickVoice();let i=0;
+  const next=()=>{
+    if(tok!==speakTok||!callActive)return;
+    if(i>=chunks.length){done&&done();return}
+    const u=new SpeechSynthesisUtterance(chunks[i++]);u.lang='es-CO';if(v){u.voice=v;u.lang=v.lang}u.rate=1.03;
+    u.onend=next;u.onerror=()=>{if(tok===speakTok&&callActive)done&&done()};
+    speechSynthesis.speak(u);
+  };
+  try{speechSynthesis.cancel()}catch(e){}
+  next();
+}
+function sayThenListen(text){
+  setCall('speaking','Hablando…');$('#cai').textContent=text;
+  speak(text,()=>listen());
+}
+function listen(){
+  if(!callActive)return;
+  if(callMuted){setCall('muted','Micrófono silenciado');return}
+  setCall('listening','Te escucho…');
+  try{callRec&&callRec.abort()}catch(e){}
+  const r=new SR();callRec=r;r.lang='es-CO';r.interimResults=true;r.continuous=false;let heard='';
+  r.onresult=e=>{let all='';for(const x of e.results)all+=x[0].transcript;heard=all;$('#cuser').textContent=all};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){toast('Permite el micrófono para hablar con Zenaris',4200);endCall()}};
+  r.onend=()=>{
+    if(!callActive||callRec!==r)return;callRec=null;
+    if(heard.trim().length>1)handleTurn(heard.trim());
+    else if(callState==='listening')setTimeout(listen,250);
+  };
+  try{r.start()}catch(e){setTimeout(listen,500)}
+}
+async function handleTurn(t){
+  setCall('thinking','Pensando…');$('#cai').textContent='';
+  let reply=null;try{reply=await send(t)}catch(e){}
+  if(!callActive)return;
+  sayThenListen(reply||'Perdona, tuve un problema para responder. Dímelo otra vez.');
+}
+async function startCall(){
+  if(!SR){toast('Tu navegador no permite llamadas de voz. Prueba con Chrome o Safari.',3800);return}
+  if(!enabled().length){toast('Conecta al menos una mente primero',3000);return}
+  if(busy)return;
+  document.body.classList.remove('open','openH');
+  callEl.classList.remove('hidden');callActive=true;callMuted=false;$('#cmute').classList.remove('on');
+  $('#cuser').textContent='';$('#cai').textContent='';callT0=Date.now();$('#ctimer').textContent='00:00';
+  callTimer=setInterval(()=>{const s=Math.floor((Date.now()-callT0)/1000);$('#ctimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  hideHero();
+  sayThenListen('Hola Zay, te escucho.');
+}
+function endCall(){
+  callActive=false;clearInterval(callTimer);speakTok++;
+  try{callRec&&callRec.abort()}catch(e){}callRec=null;
+  try{speechSynthesis.cancel()}catch(e){}
+  try{wake&&wake.release()}catch(e){}wake=null;
+  callEl.classList.add('hidden');target=0;callState='idle';
+  if(!state.msgs.length)$('#hero').classList.remove('hidden');
+}
+$('#callBtn').onclick=startCall;
+$('#cend').onclick=endCall;
+$('#cmute').onclick=function(){
+  callMuted=!callMuted;this.classList.toggle('on',callMuted);
+  if(callMuted){try{callRec&&callRec.abort()}catch(e){}callRec=null;if(callState==='listening'||callState==='muted')setCall('muted','Micrófono silenciado')}
+  else if(callState==='muted'||callState==='listening')listen();
+};
+$('#orbCall').onclick=()=>{ // interrumpir a Zenaris
+  if(callState==='speaking'){speakTok++;try{speechSynthesis.cancel()}catch(e){}listen()}
+};
+if(IN_CLAUDE||!SR)$('#callBtn').classList.add('hidden');
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 
 /* ================= entrada ================= */
 function autosize(){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,150)+'px'}
@@ -761,6 +1058,7 @@ function makeOrb(cv,size,n){
 }
 const orbBig=makeOrb($('#orbBig'),Math.min(320,Math.round(innerWidth*.76)),170);
 const orbMini=makeOrb($('#orbMini'),46,48);
+const orbCall=makeOrb($('#orbCall'),Math.min(340,Math.round(innerWidth*.8)),170);
 
 /* ================= fondo ================= */
 const bg=$('#bg'),bx=bg.getContext('2d');let W,H,stars=[],shoot=null;
@@ -780,6 +1078,7 @@ function loop(t){
   energy+=(target-energy)*.05;drawBg(t);
   if(!$('#hero').classList.contains('hidden'))orbBig(t);
   orbMini(t);
+  if(callActive)orbCall(t);
   if(!reduced||energy>.02)requestAnimationFrame(loop);else setTimeout(()=>requestAnimationFrame(loop),250);
 }
 requestAnimationFrame(loop);
@@ -795,12 +1094,16 @@ async function boot(){
   const iv=setInterval(()=>{bl.textContent=lines[Math.min(++i,lines.length-1)]},700);
   const min=new Promise(r=>setTimeout(r,reduced?200:2100));
   await Promise.all([loadState().catch(()=>{}),min]);clearInterval(iv);
-  if(state.msgs.length){hideHero();state.msgs.slice(-60).forEach(m=>{if(m.r==='u')addMsg('u',m.t,false);else{const bb=addMsg('a',md(m.t),true,'recuerdo restaurado');(m.img||[]).forEach(u=>showImage(bb,u,true))}});
-    scrollEl.style.scrollBehavior='auto';toBottom();scrollEl.style.scrollBehavior=''}
+  renderChat();
   paintMemory();paintSync();$('#boot').classList.add('off');
   if(state.msgs.length||state.facts.length)setTimeout(()=>toast('Memoria restaurada · '+state.facts.length+' recuerdos'),900);
   else if(!IN_CLAUDE&&!enabled().length)setTimeout(()=>toast('Conecta tus mentes en el panel ✦',3600),1200);
 }
+if(window.visualViewport){const setVh=()=>{document.documentElement.style.setProperty('--vh',visualViewport.height+'px');if(document.activeElement===inp)window.scrollTo(0,0)};
+  visualViewport.addEventListener('resize',setVh);visualViewport.addEventListener('scroll',setVh);setVh()}
+scrollEl.addEventListener('scroll',()=>{$('#fab').classList.toggle('hidden',scrollEl.scrollHeight-scrollEl.scrollTop-scrollEl.clientHeight<240)});
+$('#fab').onclick=()=>scrollEl.scrollTo({top:scrollEl.scrollHeight,behavior:'smooth'});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!IN_CLAUDE)navigator.serviceWorker.register('sw.js').catch(()=>{});
 boot();
 })();
 </script>
