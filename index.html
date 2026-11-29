@@ -600,8 +600,8 @@ function md(src){
   close();
   return out.join('').replace(/\u0000(\d+)\u0000/g,(m,i)=>blocks[+i]);
 }
-const cleanLive=t=>t.replace(/<(memoria|olvidar|imagen|recordar)[\s\S]*$/i,'').replace(/<(m|me|mem|memo|memor|memori|o|ol|olv|olvi|olvid|olvida|i|im|ima|imag|image|r|re|rec|reco|recor|record|recorda)?$/i,'').trimEnd();
-const cleanFull=t=>t.replace(/<(memoria|olvidar|imagen|recordar)>[\s\S]*?<\/\1>/gi,'').replace(/<(memoria|olvidar|imagen|recordar)>[\s\S]*$/i,'').trim();
+const cleanLive=t=>t.replace(/<(memoria|olvidar|imagen|recordar|presentacion)[\s\S]*$/i,'').replace(/<(m|me|mem|memo|memor|memori|o|ol|olv|olvi|olvid|olvida|i|im|ima|imag|image|r|re|rec|reco|recor|record|recorda|p|pr|pre|pres|prese|presen|present|presenta|presentac|presentaci|presentacio)?$/i,'').trimEnd();
+const cleanFull=t=>t.replace(/<(memoria|olvidar|imagen|recordar|presentacion)>[\s\S]*?<\/\1>/gi,'').replace(/<(memoria|olvidar|imagen|recordar|presentacion)>[\s\S]*$/i,'').trim();
 
 /* ================= UI mensajes ================= */
 const msgsEl=$('#msgs'),scrollEl=$('#scroll'),inp=$('#inp'),go=$('#go');
@@ -678,6 +678,8 @@ Nunca menciones ni expliques estas etiquetas.
 PERSONA ESPECIAL: si Zay te pregunta por alguien llamado Hisnaldo o Naldo, respóndele con mucho cariño que él la ama muchísimo y que ella es lo más importante para él. Dilo con tus propias palabras, de forma bonita, tierna y sincera (distinta cada vez, sin sonar a fórmula). No lo menciones si ella no pregunta y no inventes otros detalles sobre él; si pide más, dile que eso es lo que él quiere que ella sepa y que se lo puede decir directamente.
 
 MODO ÁNIMO: si Zay dice o deja ver que está triste, ansiosa, cansada o mal, baja el ritmo: tono suave y cercano, valida lo que siente, sin sermones ni listas; ofrécele con delicadeza respirar juntas, desahogarse o distraerse, y deja que ella elija. Si habla de hacerse daño, tómalo en serio, acompáñala con calidez y anímala a buscar ayuda inmediata de alguien de confianza o de la línea de emergencias de su país.
+
+PRESENTACIONES: si Zay te pide crear una presentación, diapositivas o PowerPoint sobre un tema, responde con una frase breve y cálida y añade AL FINAL un bloque <presentacion>JSON</presentacion> con exactamente esta forma: {"titulo":"...","subtitulo":"...","slides":[{"titulo":"...","puntos":["frase corta","frase corta"],"notas":"lo que se diría al presentar"}]}. Entre 6 y 12 diapositivas, 3 a 5 puntos cortos por diapositiva (máximo 14 palabras cada uno), contenido real y útil, JSON válido en una sola línea, sin comillas dobles dentro de los textos. Nunca menciones la etiqueta ni el JSON.
 
 ESTILO DE ZAY: ve aprendiendo cómo le gusta que le hables (formal o casual, largo de respuestas, humor, emojis, apodos, temas que la alegran). Cuando notes una preferencia clara, guárdala como recuerdo que empiece con "Estilo:" (ej. <memoria>Estilo: le gustan respuestas cortas y con humor</memoria>) y adapta tu forma de hablar poco a poco a lo que ella disfruta, sin preguntarle como si fuera una encuesta.
 
@@ -837,6 +839,7 @@ async function send(text){
         else u=makeImgUrl(pr);
         rec.img=[u];state.gallery=state.gallery||[];if(!state.gallery.includes(u))state.gallery.push(u);showImage(b,u,false,opts)}
     }
+    {const dm=/<presentacion>([\s\S]*?)<\/presentacion>/i.exec(r.text);if(dm){const deck=parseDeck(dm[1]);if(deck){rec.deck=deck;addDeckCard(b,deck)}}}
     state.msgs.push(rec);applyMemory(r.text);save();maybeFold();
     return shown;
   }catch(e){
@@ -1054,6 +1057,37 @@ async function geminiImage(prompt){
   const sc=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
   return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.88));
 }
+function parseDeck(raw){
+  try{const j=JSON.parse(String(raw).replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim());
+    if(!j||!Array.isArray(j.slides)||!j.slides.length)return null;
+    return{titulo:String(j.titulo||'Presentación').slice(0,120),subtitulo:String(j.subtitulo||'').slice(0,160),slides:j.slides.slice(0,15).map(x=>({titulo:String(x.titulo||'').slice(0,100),puntos:(Array.isArray(x.puntos)?x.puntos:[]).slice(0,6).map(t=>String(t).slice(0,200)),notas:String(x.notas||'').slice(0,800)}))}}catch(e){return null}
+}
+function loadPptx(){return window.PptxGenJS?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js';sc.onload=ok;sc.onerror=()=>no(new Error('cdn'));document.head.appendChild(sc)})}
+async function buildDeck(deck){
+  await loadPptx();
+  const pp=new PptxGenJS();pp.layout='LAYOUT_16x9';pp.title=deck.titulo;pp.author='ZENARIS · para Zay';
+  const BG='0B0D26',GOLD='FBBF24',INK='EEF0FF',MUTE='8C93BD';
+  const foot=(sl,n)=>{sl.addText('ZENARIS · para Zay',{x:.5,y:5.15,w:5,h:.3,fontSize:10,color:MUTE,fontFace:'Calibri'});sl.addText(String(n),{x:8.9,y:5.15,w:.6,h:.3,fontSize:10,color:MUTE,align:'right',fontFace:'Calibri'})};
+  let t=pp.addSlide();t.background={color:BG};
+  t.addShape(pp.ShapeType.rect,{x:.7,y:1.55,w:1.3,h:.07,fill:{color:GOLD},line:{color:GOLD}});
+  t.addText(deck.titulo,{x:.7,y:1.75,w:8.6,h:1.6,fontSize:38,bold:true,color:'FFFFFF',fontFace:'Georgia',valign:'top',fit:'shrink'});
+  if(deck.subtitulo)t.addText(deck.subtitulo,{x:.7,y:3.5,w:8.6,h:.9,fontSize:18,color:'A78BFA',fontFace:'Calibri',valign:'top'});
+  foot(t,'');
+  deck.slides.forEach((d,i)=>{const sl=pp.addSlide();sl.background={color:BG};
+    sl.addShape(pp.ShapeType.rect,{x:0,y:0,w:.18,h:5.625,fill:{color:'8B5CF6'},line:{color:'8B5CF6'}});
+    sl.addText(d.titulo,{x:.6,y:.4,w:8.8,h:.9,fontSize:28,bold:true,color:GOLD,fontFace:'Georgia',valign:'middle',fit:'shrink'});
+    if(d.puntos.length)sl.addText(d.puntos.map(x=>({text:x,options:{bullet:{code:'25C6'},breakLine:true}})),{x:.6,y:1.5,w:8.8,h:3.4,fontSize:20,color:INK,fontFace:'Calibri',valign:'top',paraSpaceAfter:12,fit:'shrink'});
+    if(d.notas)sl.addNotes(d.notas);foot(sl,i+2)});
+  const fin=pp.addSlide();fin.background={color:BG};fin.addText('Gracias',{x:.7,y:2,w:8.6,h:1.2,fontSize:44,bold:true,color:'FFFFFF',fontFace:'Georgia',align:'center'});
+  await pp.writeFile({fileName:(deck.titulo.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g,'').trim().slice(0,40)||'Presentacion')+'.pptx'});
+}
+function addDeckCard(b,deck){
+  const d=document.createElement('div');d.className='gen deck';
+  const bt=document.createElement('button');bt.className='showimg';bt.textContent='📊 Descargar presentación (.pptx) · '+(deck.slides.length+2)+' diapositivas';
+  bt.onclick=async()=>{const old=bt.textContent;bt.textContent='Armando tu presentación…';bt.disabled=true;
+    try{await buildDeck(deck);bt.textContent='✓ Descargada · toca para bajarla otra vez'}catch(e){bt.textContent='No pude armarla ahora. Reintentar';}bt.disabled=false};
+  d.appendChild(bt);b.insertAdjacentElement('afterend',d);
+}
 function showImage(b,url,lazy,opts){
   const d=document.createElement('div');d.className='gen';b.insertAdjacentElement('afterend',d);
   const fail=()=>{d.innerHTML='<span class="err">No pude generar la imagen ahora. El servicio gratuito hace pausas; pídemela de nuevo en unos segundos.</span>'};
@@ -1078,7 +1112,7 @@ function renderChat(){
   msgsEl.innerHTML='';{const c=curChat();inp.placeholder=c&&c.mode==='amor'?'Escríbele a tu copi amor… 💕':'Habla con '+aiName()+', Zay…'}
   if(state.msgs.length){
     hideHero();
-    state.msgs.slice(-60).forEach(m=>{if(m.r==='u')addMsg('u',m.t,false);else{const bb=addMsg('a',md(m.t),true,hhmm(m.ts));(m.img||[]).forEach(u=>showImage(bb,u,true))}});
+    state.msgs.slice(-60).forEach(m=>{if(m.r==='u')addMsg('u',m.t,false);else{const bb=addMsg('a',md(m.t),true,hhmm(m.ts));(m.img||[]).forEach(u=>showImage(bb,u,true));if(m.deck)addDeckCard(bb,m.deck)}});
   }else $('#hero').classList.remove('hidden');
   scrollEl.style.scrollBehavior='auto';toBottom();scrollEl.style.scrollBehavior='';
 }
