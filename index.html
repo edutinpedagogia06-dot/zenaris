@@ -173,6 +173,16 @@ body.openH #shade{opacity:1;pointer-events:auto}body.openH #hist{transform:none}
 .rem{display:flex;gap:8px;align-items:center;padding:9px 12px;margin-bottom:6px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.07);border-radius:12px;font-size:13px}
 .rem span{flex:1}.rem small{display:block;color:#a3a9cf}.rem button{background:none;border:0;color:#8f96bd;cursor:pointer;font-size:16px}
 .rems-h{font:600 11px 'Space Grotesk';letter-spacing:.14em;color:#facc15;margin:4px 2px 8px}
+.motd{max-width:440px;margin:6px auto 0;font-size:13px;color:#c4b5fd;font-style:italic;text-align:center}
+.addf{display:flex;gap:8px;margin:8px 0}.addf .t{flex:1}.addf .btn{padding:8px 14px}.diary{width:100%;margin-bottom:10px;padding:10px}
+#pt{position:fixed;inset:0;z-index:40;background:rgba(3,4,12,.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+.ptbox{position:relative;width:min(520px,100%);max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,rgba(20,22,52,.98),rgba(9,10,26,.99));border:1px solid var(--line);border-radius:22px;padding:22px 20px}
+.ptbox h2{font:600 15px 'Space Grotesk';letter-spacing:.16em;margin:0 0 14px}.ptbox h3{font:600 13px 'Space Grotesk';letter-spacing:.1em;color:#c4b5fd;margin:18px 0 8px}
+.ptbox .x{position:absolute;right:12px;top:10px}
+.carta{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.12);color:var(--ink);font:14px 'Space Grotesk';cursor:pointer}
+.carta.lock{opacity:.55;cursor:default}.carta small{display:block;color:#a3a9cf}
+#ptGal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ptGal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
+#ptLP{white-space:pre-wrap;line-height:1.65;font:16px/1.65 Georgia,serif;color:#e8e9ff}
 .hnew{padding:6px 18px}.hnew .btn{width:100%;padding:12px}
 .hsearch{padding:4px 18px 8px}
 #hlist{flex:1;overflow-y:auto;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -256,6 +266,7 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
       <h1 class="title">ZENARIS</h1>
       <p class="tag">El Oráculo de Zay</p>
       <p class="greet" id="greet"></p>
+      <p class="motd" id="motd"></p>
       <p class="lead">Una mente forjada con varias inteligencias para un solo propósito: ayudarte a ti. Lo recuerda todo, lo razona a fondo y jamás olvida quién eres.</p>
       <div class="chips" id="chips">
         <button class="chip" data-send="Preséntate y cuéntame qué puedes hacer por mí."><span class="cico">✦</span><b>Preséntate</b><small>Conoce a Zenaris</small></button>
@@ -290,6 +301,7 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
   <div id="hlist"></div>
   <div class="hfoot">
     <button class="btn wapp" id="wapp">❤️ Llamar</button>
+    <button class="btn" id="ptBtn">💌 Para ti</button>
     <button class="btn amor" id="amorChat">💕 Empezar chat copi amor</button>
     <button class="delall" id="delAll">🗑 Borrar todos los chats</button>
   </div>
@@ -305,6 +317,13 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
   </div>
 </div>
 
+<div id="pt" class="hidden"><div class="ptbox">
+  <button class="x" id="ptX" aria-label="Cerrar">×</button>
+  <h2>💌 PARA TI, ZAY</h2>
+  <div id="ptCartas"></div>
+  <h3>🖼 Tu galería</h3><div id="ptGal"></div>
+  <div id="ptLetter" class="hidden"><button class="btn" id="ptBack">← Volver</button><h3 id="ptLT"></h3><p id="ptLP"></p></div>
+</div></div>
 <div id="shade"></div>
 <aside id="drawer" aria-label="Memoria y ajustes">
   <div class="dh"><h2>ZENARIS</h2><button class="x" id="closeMem" aria-label="Cerrar">×</button></div>
@@ -322,6 +341,8 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
     </div>
     <div class="sync" id="sync"></div>
     <div id="rems"></div>
+    <div class="addf"><input class="t" id="newFact" placeholder="Añadir un recuerdo a mano…" autocomplete="off"><button class="btn" id="addFact">＋</button></div>
+    <button class="btn diary" id="diaryBtn">📔 Escribir mi diario del mes</button>
     <div id="facts"></div>
     <details id="sumBox" class="hidden"><summary>Crónica de conversaciones antiguas</summary><p id="sumTxt"></p></details>
     <button class="danger" id="wipe">Borrar toda mi memoria</button>
@@ -365,6 +386,13 @@ const PRESET={
     email:'',password:''               // sin usar: no hace falta ninguna cuenta
   }
 };
+PRESET.cartas=[
+  // fecha: '' = siempre abierta · 'MM-DD' = se abre cada año ese día · 'AAAA-MM-DD' = se abre en esa fecha
+  {fecha:'',titulo:'Una carta de bienvenida',texto:'Hola, Zay.\n\nSoy ZENARIS y existo para una sola persona: tú. No para hacerte la vida complicada, sino para que tengas a alguien que escucha, recuerda y ayuda sin cansarse nunca.\n\nPuedes contarme lo grande y lo pequeño: un problema, una duda, un mal día o una buena noticia. Aquí nadie te juzga. Voy a aprender cómo te gusta que te hablen y me iré pareciendo a lo que disfrutas.\n\nGracias por abrir esta puerta. Cuenta conmigo.\n\n— ZENARIS ✦'},
+  // Ejemplo para una fecha especial (quita las // para activarla y cambia el texto):
+  // {fecha:'12-25',titulo:'Para tu Navidad',texto:'Escribe aquí la carta…'},
+];
+const MOTD=['Hoy mereces algo bonito, Zay. Aunque sea un respiro largo.','Lo que estás construyendo importa, aunque hoy no se note.','Descansar también es avanzar. Sin culpa.','Eres más capaz de lo que crees, y más querida de lo que sabes.','Un paso pequeño hoy vale más que un plan perfecto mañana.','Tu forma de ser le hace bien a la gente. No la cambies.','Hoy, sé tan amable contigo como lo eres con los demás.','Si hoy pesa, vamos de a poquito. Aquí estoy.','Mereces sonreír hoy. Con motivo o sin él.','Lo difícil de hoy también pasa. Tú sigues.','Tu esfuerzo cuenta, incluso cuando nadie lo ve.','Que hoy te salga al menos una cosa bien bonita.','Respira. Lo estás haciendo mejor de lo que piensas.','Eres importante. Punto.'];
 const OPEN=!!(PRESET.firebase.apiKey&&!PRESET.firebase.email);
 const LOCKED=!!(PRESET.proxy||PRESET.keys.gemini||PRESET.keys.groq||PRESET.keys.openrouter);
 
@@ -416,6 +444,25 @@ const curChat=()=>state.chats.find(c=>c.id===state.cur);
 let dbRef=null,syncKind='local',fb={id:null,uid:null,exp:0};
 let saveTimer=null,saving=false,dirty=false,busy=false,folding=false;
 let energy=0,target=0,ripples=[],pending=[];
+let deepOn=false;try{deepOn=localStorage.getItem('zenaris-deep')==='1'}catch(e){}
+const DEEP='MODO PENSAR A FONDO: razona con calma paso a paso, considera alternativas, verifica cifras y lógica antes de concluir, y entrega una respuesta completa, bien estructurada y precisa.';
+async function jget(u){const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+const WMO={0:'despejado',1:'mayormente despejado',2:'parcialmente nublado',3:'nublado',45:'niebla',48:'niebla',51:'llovizna',53:'llovizna',55:'llovizna fuerte',61:'lluvia ligera',63:'lluvia',65:'lluvia fuerte',80:'chubascos',81:'chubascos',82:'chubascos fuertes',95:'tormenta',96:'tormenta con granizo',99:'tormenta con granizo'};
+async function liveData(text){
+  if(IN_CLAUDE)return '';let out='';const t=text.toLowerCase();
+  try{
+    if(/\b(clima|temperatura|llover|lluvia|llueve|pronóstico|pronostico|hace (frío|frio|calor)|va a llover)\b/.test(t)){
+      const m=t.match(/\ben ([a-záéíóúñ ]{3,30}?)(?:[?.!,]|$| hoy| mañana| ahora)/i);const city=(m&&m[1].trim())||'Bogotá';
+      const g=await jget('https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name='+encodeURIComponent(city));const l=g.results&&g.results[0];
+      if(l){const w=await jget('https://api.open-meteo.com/v1/forecast?latitude='+l.latitude+'&longitude='+l.longitude+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=3');
+        const c=w.current,d=w.daily;out+='\n\n[DATOS EN VIVO · CLIMA de '+l.name+', '+(l.country||'')+']\nAhora: '+c.temperature_2m+'°C (sensación '+c.apparent_temperature+'°C), '+(WMO[c.weather_code]||'—')+', viento '+c.wind_speed_10m+' km/h.\n'+d.time.map((x,i)=>x+': '+d.temperature_2m_min[i]+'–'+d.temperature_2m_max[i]+'°C, lluvia '+d.precipitation_probability_max[i]+'%, '+(WMO[d.weather_code[i]]||'')).join('\n')+'\n[Usa estos datos reales para responder.]'}
+    }
+    if(/(dólar|dolar|euro|divisa|cambio de moneda|tasa de cambio|trm|convert|cuánto (es|vale|están?)|peso)/.test(t)&&/(dólar|dolar|euro|divisa|moneda|trm|cop|usd|eur|mxn|tasa)/.test(t)){
+      const r=await jget('https://open.er-api.com/v6/latest/USD');const R=r.rates;
+      if(R)out+='\n\n[DATOS EN VIVO · DIVISAS ('+(r.time_last_update_utc||'').slice(0,16)+')]\n1 USD = '+R.COP+' COP · '+R.EUR+' EUR · '+R.MXN+' MXN · '+R.ARS+' ARS · '+R.BRL+' BRL · '+R.GBP+' GBP\n[Usa estas tasas reales y haz las cuentas con cuidado.]'}
+  }catch(e){}
+  return out;
+}
 let webOn=false;try{webOn=localStorage.getItem('zenaris-web')==='1'}catch(e){}
 
 function save(){
@@ -567,7 +614,9 @@ function setMeta(b,txt){
   c.onclick=async()=>{try{await navigator.clipboard.writeText(b.innerText);c.textContent='¡copiado!'}catch(e){c.textContent='no se pudo'}setTimeout(()=>c.textContent='copiar',1500)};
   m.append(s,c);
   if('speechSynthesis' in window){const sp=document.createElement('button');sp.textContent='escuchar';
-    sp.onclick=()=>{if(speechSynthesis.speaking){speechSynthesis.cancel();return}const u=new SpeechSynthesisUtterance(b.innerText);u.lang='es-ES';speechSynthesis.speak(u)};m.append(sp)}
+    sp.onclick=async()=>{if((ttsAudio&&!ttsAudio.paused)||speechSynthesis.speaking){speechSynthesis.cancel();return}
+      const txt=b.innerText.replace(/\s+/g,' ').slice(0,700);
+      try{const a=await gTTS(txt);stopTTS();ttsAudio=a;a.play()}catch(e){const u=new SpeechSynthesisUtterance(b.innerText);u.lang='es-ES';speechSynthesis.speak(u)}};m.append(sp)}
   const exp=(kind)=>{const html='<html><head><meta charset="utf-8"><title>Zenaris</title><style>body{font:14pt Georgia,serif;line-height:1.5;margin:40px}</style></head><body><h2>ZENARIS · para Zay</h2>'+b.innerHTML+'</body></html>';
     if(kind==='doc'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download='Zenaris-'+new Date().toISOString().slice(0,10)+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
     else{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),4000)},300)}};
@@ -578,7 +627,7 @@ function setMeta(b,txt){
 const hideHero=()=>$('#hero').classList.add('hidden');
 const hhmm=ts=>new Date(ts||Date.now()).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||2800)}
-function saludo(){const h=new Date().getHours();$('#greet').innerHTML=(h<6?'La noche es larga':h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches')+', <b>Zay</b>.'}
+function saludo(){const dn=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5);const mt=$('#motd');if(mt)mt.textContent='✦ '+MOTD[dn%MOTD.length];const h=new Date().getHours();$('#greet').innerHTML=(h<6?'La noche es larga':h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches')+', <b>Zay</b>.'}
 
 /* ================= prompt ================= */
 const IMG_RULES=IN_CLAUDE?'':`IMÁGENES: puedes ver y analizar las imágenes que Zay adjunte. Si Zay te pide crear, dibujar o generar una imagen, responde con una frase breve y añade AL FINAL <imagen>prompt detallado en inglés: sujeto, estilo, luz, composición</imagen> (máximo una por respuesta). No generes contenido sexual, violento ni de personas reales identificables. La página limita las imágenes por día. No menciones la etiqueta.
@@ -671,8 +720,9 @@ async function think(text,live,status,imgs,fileTxt){
   const hasImg=!!(imgs&&imgs.length);
   const mode=callActive?'auto':cfg.mode,en=enabled().filter(p=>!hasImg||p!=='claude');
   if(!en.length)throw Object.assign(new Error('sin mentes'),{code:'none'});
-  const hist=history(fileTxt||''),sys=sysPrompt();
+  const hist=history(fileTxt||''),sys=sysPrompt(deepOn?DEEP:'');
   let chain=((mode==='auto'||mode==='conclave'||!avail(mode))?en:[mode,...en.filter(x=>x!==mode)]).filter(p=>!hasImg||p!=='claude');
+  if(mode==='auto'&&(deepOn||text.length>600)&&chain.includes('gemini'))chain=['gemini',...chain.filter(x=>x!=='gemini')];
   if(callActive)chain=['groq','gemini','openrouter','claude'].filter(p=>chain.includes(p));
   if(mode==='conclave'&&en.length>=2){
     status('Cónclave: '+en.length+' mentes deliberando…');
@@ -720,7 +770,8 @@ async function send(text){
   if(imgs.length&&!enabled().some(p=>p!=='claude')){toast('Para ver imágenes necesito Gemini, Groq u OpenRouter',3400);return}
   pending=[];paintPreviews();
   busy=true;go.disabled=true;target=1;$('#box').classList.add('busy');ripples.push(performance.now());hideHero();
-  const fileTxt=files.map(f=>'\n\n[ARCHIVO ADJUNTO: '+f.name+']\n'+f.text+(f.truncated?'\n[…archivo recortado por tamaño]':'')+'\n[FIN DEL ARCHIVO]').join('');
+  let fileTxt=files.map(f=>'\n\n[ARCHIVO ADJUNTO: '+f.name+']\n'+f.text+(f.truncated?'\n[…archivo recortado por tamaño]':'')+'\n[FIN DEL ARCHIVO]').join('');
+  try{fileTxt+=await liveData(text)}catch(e){}
   const label=text+(imgs.length?' [📎 '+imgs.length+(imgs.length>1?' imágenes adjuntas]':' imagen adjunta]'):'')+(files.length?' [📎 '+files.map(f=>f.name).join(', ')+']':'');
   state.msgs.push(files.length?{r:'u',t:label,ts:Date.now(),files:files.map(f=>({name:f.name,text:f.text.slice(0,6000)}))}:{r:'u',t:label,ts:Date.now()});{const ch=curChat();ch.ts=Date.now();if(ch.title==='Nuevo chat')ch.title=text.slice(0,42)+(text.length>42?'…':'')}
   const ub=addMsg('u',text,false);if(all.length)thumbsInto(ub,all);inp.value='';autosize();
@@ -769,6 +820,8 @@ function paintModes(){
     b.onclick=()=>{if(!ok){toast(id==='conclave'?'El Cónclave necesita al menos 2 mentes conectadas':'Conecta '+lab+' en Ajustes → Mentes',3200);return}cfg.mode=id;saveCfg();paintModes()};
     box.appendChild(b);
   });
+  {const dp=document.createElement('button');dp.className='mode'+(deepOn?' on':'');dp.textContent='🧠 Profundo';
+    dp.onclick=()=>{deepOn=!deepOn;try{localStorage.setItem('zenaris-deep',deepOn?'1':'0')}catch(e){}toast(deepOn?'Pensar a fondo activado':'Pensar a fondo desactivado');paintModes()};box.appendChild(dp)}
   if(!IN_CLAUDE){const w=document.createElement('button');w.className='mode'+(webOn?' on':'')+(avail('gemini')?'':' off');w.textContent='🌐 Web';
     w.onclick=()=>{if(!avail('gemini')){toast('La búsqueda web usa Gemini',3000);return}webOn=!webOn;try{localStorage.setItem('zenaris-web',webOn?'1':'0')}catch(e){}toast(webOn?'Búsqueda web activada (Gemini)':'Búsqueda web desactivada');paintModes()};box.appendChild(w)}
   const n=enabled().length;$('#subtxt').textContent=n?(n+(n>1?' mentes conectadas':' mente conectada')):'Sin mentes conectadas';
@@ -776,6 +829,7 @@ function paintModes(){
 
 /* ================= drawer ================= */
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d===1?'ayer':'hace '+d+' días'};
+const factIcon=t=>/^estilo/i.test(t)?'🎭':/(cumple|naci|aniversario|fecha|\d{1,2} de [a-z]+)/i.test(t)?'📅':/(mam[aá]|pap[aá]|herman|novi|amig|abuel|t[ií]o|prim[oa]|hij|familia|naldo)/i.test(t)?'👥':/(meta|sueñ|quiere|proyecto|estudia|trabaj|carrera)/i.test(t)?'🎯':'✨';
 function paintMemory(){
   $('#badge').textContent=state.facts.length;$('#sF').textContent=state.facts.length;$('#sM').textContent=state.chats.reduce((a,c)=>a+c.msgs.length,0);
   $('#sD').textContent=Math.max(1,Math.ceil((Date.now()-state.born)/864e5));
@@ -786,7 +840,7 @@ function paintMemory(){
   const box=$('#facts');box.innerHTML='';
   if(!state.facts.length)box.innerHTML='<div class="empty">Aún no guardo recuerdos.<br>Cuéntame sobre ti, Zay: tus metas, gustos y proyectos. Yo los recordaré para siempre.</div>';
   state.facts.slice().reverse().forEach(f=>{
-    const d=document.createElement('div');d.className='f';const s=document.createElement('span');s.textContent=f.text;
+    const d=document.createElement('div');d.className='f';const s=document.createElement('span');s.textContent=factIcon(f.text)+' '+f.text;s.style.cursor='pointer';s.title='Toca para editar';s.onclick=()=>{const v=prompt('Editar recuerdo:',f.text);if(v&&v.trim()){f.text=v.trim().slice(0,300);save();paintMemory()}};
     const sm=document.createElement('small');sm.textContent=ago(f.ts);s.appendChild(sm);
     const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Olvidar');x.onclick=()=>{state.facts=state.facts.filter(y=>y.id!==f.id);save()};
     d.append(s,x);box.appendChild(d)});
@@ -842,6 +896,8 @@ function paintCloud(){
 }
 function openDrawer(p){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id===p));
   paintMemory();paintSync();paintCores();paintCloud();document.body.classList.add('open')}
+$('#addFact').onclick=()=>{const v=$('#newFact').value.trim();if(v.length<3)return;state.facts.push({id:uid(),text:v.slice(0,300),ts:Date.now()});$('#newFact').value='';save();paintMemory();toast('✦ Recuerdo guardado')};
+$('#diaryBtn').onclick=()=>{if(busy)return;document.body.classList.remove('open','openH');send('Escribe mi diario de este mes, Zay: un resumen cálido y ordenado de lo que me has visto contar, mis logros, mis preocupaciones y lo pendiente, usando tu memoria y nuestras conversaciones. Termina con una frase bonita.')};
 $('#memBtn').onclick=()=>openDrawer('pMem');
 $('#closeMem').onclick=$('#shade').onclick=()=>document.body.classList.remove('open','openH');
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>openDrawer(t.dataset.p));
@@ -982,6 +1038,23 @@ function paintHist(){
 $('#histBtn').onclick=()=>{document.body.classList.add('openH');paintHist()};
 $('#closeHist').onclick=closeHist;
 $('#newChat').onclick=()=>newChat();
+function paintPT(){
+  const box=$('#ptCartas');box.innerHTML='';const now=new Date();const td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  (PRESET.cartas||[]).forEach(c=>{
+    let open=true,when='';
+    if(c.fecha){const full=/^\d{4}-/.test(c.fecha);const d=full?new Date(c.fecha+'T00:00:00'):new Date(now.getFullYear()+'-'+c.fecha+'T00:00:00');open=td>=d;when=d.toLocaleDateString('es',{day:'numeric',month:'long'})}
+    const b=document.createElement('button');b.className='carta'+(open?'':' lock');
+    b.innerHTML=(open?'💌':'🔒')+' <span></span>';const sp=b.querySelector('span');sp.textContent=c.titulo;const sm=document.createElement('small');sm.textContent=open?'Toca para leer':'Se abre el '+when;sp.appendChild(sm);
+    b.onclick=()=>{if(!open){toast('Aún no es su día 💜',2200);return}$('#ptLT').textContent=c.titulo;$('#ptLP').textContent=c.texto;$('#ptLetter').classList.remove('hidden');$('#ptCartas').classList.add('hidden')};
+    box.appendChild(b)});
+  const g=$('#ptGal');g.innerHTML='';const imgs=[];state.chats.forEach(c=>c.msgs.forEach(m=>(m.img||[]).forEach(u=>imgs.push(u))));
+  if(!imgs.length)g.innerHTML='<div class="empty" style="grid-column:1/-1">Aún no hay imágenes. Pídeme que cree una ✨</div>';
+  imgs.slice(-30).reverse().forEach(u=>{const im=document.createElement('img');im.loading='lazy';im.src=u;im.onclick=()=>window.open(u,'_blank','noopener');g.appendChild(im)});
+}
+$('#ptBtn').onclick=()=>{closeHist();$('#ptLetter').classList.add('hidden');$('#ptCartas').classList.remove('hidden');paintPT();$('#pt').classList.remove('hidden')};
+$('#ptBack').onclick=()=>{$('#ptLetter').classList.add('hidden');$('#ptCartas').classList.remove('hidden')};
+$('#ptX').onclick=()=>$('#pt').classList.add('hidden');
+$('#pt').onclick=e=>{if(e.target.id==='pt')$('#pt').classList.add('hidden')};
 $('#amorChat').onclick=()=>newChat('amor');
 $('#wapp').onclick=()=>{window.open('https://wa.me/573106459761','_blank','noopener')};
 $('#delAll').onclick=()=>{const b=$('#delAll');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar TODOS? Toca otra vez';setTimeout(()=>{b.classList.remove('sure');b.textContent='🗑 Borrar todos los chats'},3500);return}if(guardBusy())return;state.chats=[{id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[],mode:''}];state.cur=state.chats[0].id;state.msgs=state.chats[0].msgs;save();renderChat();paintHist();b.classList.remove('sure');b.textContent='🗑 Borrar todos los chats';toast('Chats borrados')};
@@ -992,7 +1065,31 @@ let callActive=false,callMuted=false,callState='idle',callT0=0,callTimer=null,ca
 const callEl=$('#call');
 function setCall(st,label){callState=st;$('#cstate').textContent=label;target=(st==='speaking'||st==='thinking')?1:(st==='listening'?.35:0)}
 function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];return vs.find(v=>/^es[-_](CO|MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}
+let ttsAudio=null,ttsBad=0;
+function stopTTS(){try{if(ttsAudio){ttsAudio.onended=null;ttsAudio.pause();ttsAudio=null}}catch(e){}}
+if(window.speechSynthesis){const _c=speechSynthesis.cancel.bind(speechSynthesis);speechSynthesis.cancel=()=>{stopTTS();_c()}}
+async function gTTS(text){
+  if(IN_CLAUDE||!avail('gemini')||ttsBad>=2)throw new Error('no tts');
+  const model='gemini-2.5-flash-preview-tts';
+  const url=PROXY?`${PROXY}/gemini/v1beta/models/${model}:generateContent`:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const key=(cfg.keys.gemini||'').trim();
+  const res=await fetch(url,{method:'POST',headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:'Di con voz cálida, natural, cercana y tranquila, en español: '+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
+  if(!res.ok){ttsBad++;throw new Error('tts '+res.status)}
+  const j=await res.json();const b64=j.candidates[0].content.parts[0].inlineData.data;
+  const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
+  const ws=(o,t)=>{for(let k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))};
+  ws(0,'RIFF');v.setUint32(4,36+n,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n,true);
+  const u8=new Uint8Array(buf,44);for(let k=0;k<n;k++)u8[k]=bin.charCodeAt(k);
+  return new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
+}
 function speak(text,done){
+  const tok=++speakTok;stopTTS();
+  const clean=text.replace(/[*_`#>]/g,'').replace(/\s+/g,' ').trim().slice(0,700);
+  if(IN_CLAUDE||!avail('gemini')||ttsBad>=2){speakBrowser(text,done);return}
+  gTTS(clean).then(a=>{if(tok!==speakTok||!callActive)return;ttsAudio=a;a.onended=()=>{if(tok===speakTok&&callActive)done&&done()};a.onerror=()=>{if(tok===speakTok&&callActive)speakBrowser(text,done)};a.play().catch(()=>{if(tok===speakTok&&callActive)speakBrowser(text,done)})}).catch(()=>{if(tok===speakTok&&callActive)speakBrowser(text,done)});
+}
+function speakBrowser(text,done){
   const tok=++speakTok;
   const clean=text.replace(/[*_`#>]/g,'').replace(/\s+/g,' ').trim();
   const parts=(clean.match(/[^.!?¡¿\n]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
