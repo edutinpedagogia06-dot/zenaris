@@ -749,13 +749,25 @@ async function ask(p,sys,hist,onDelta,imgs){
 }
 
 /* orquestación: auto / cónclave / motor concreto */
+function route(text,hasImg,hasFile){
+  const t=text||'';
+  if(hasImg||hasFile)return{o:['gemini','openrouter','groq'],why:hasImg?'ver imágenes':'leer archivos'};
+  if(webOn)return{o:['gemini','openrouter','groq'],why:'buscar en la web'};
+  if(deepOn)return{o:['gemini','openrouter','groq'],why:'pensar a fondo'};
+  if(/```|\b(código|codigo|programa|programar|script|función|funcion|bug|python|javascript|html|css|sql|java|react|algoritmo|fórmula|formula|excel|regex)\b|\berror\b.*\b(en|de)\b/i.test(t))return{o:['openrouter','gemini','groq'],why:'programación'};
+  if(/\d+\s*[+\-*\/x×÷^]\s*\d+|\b(ecuaci|derivad|integral|probabilidad|porcentaje|raíz|matemátic|geometr|demuestra|problema de)/i.test(t))return{o:['openrouter','gemini','groq'],why:'matemáticas y lógica'};
+  if(t.length>400||/\b(resume|resumen|analiza|análisis|explica|explícame|traduc|compara|investiga|ensayo|plan|estrategia|noticias|actual|precio|clima|dólar|dolar|redacta|escribe un|carta|correo)\b/i.test(t))return{o:['gemini','openrouter','groq'],why:'análisis y redacción'};
+  const ch=curChat();
+  return{o:['groq','gemini','openrouter'],why:(ch&&ch.mode==='amor')?'charla cercana':'charla rápida'};
+}
+let routeWhy='';
 async function think(text,live,status,imgs,fileTxt){
   const hasImg=!!(imgs&&imgs.length);
   const mode=callActive?'auto':cfg.mode,en=enabled().filter(p=>!hasImg||p!=='claude');
   if(!en.length)throw Object.assign(new Error('sin mentes'),{code:'none'});
   const hist=history(fileTxt||''),sys=sysPrompt(deepOn?DEEP:'');
   let chain=((mode==='auto'||mode==='conclave'||!avail(mode))?en:[mode,...en.filter(x=>x!==mode)]).filter(p=>!hasImg||p!=='claude');
-  if(mode==='auto'&&(deepOn||text.length>600)&&chain.includes('gemini'))chain=['gemini',...chain.filter(x=>x!=='gemini')];
+  routeWhy='';if(mode==='auto'&&!callActive){const r=route(text,hasImg,!!(fileTxt&&fileTxt.trim()));const o=r.o.filter(p=>chain.includes(p));chain=[...o,...chain.filter(p=>!o.includes(p))];routeWhy=r.why}
   if(callActive)chain=['groq','gemini','openrouter','claude'].filter(p=>chain.includes(p));
   if(mode==='conclave'&&en.length>=2){
     status('Cónclave: '+en.length+' mentes deliberando…');
@@ -772,7 +784,7 @@ async function think(text,live,status,imgs,fileTxt){
   }
   let lastErr;
   for(const p of chain){
-    try{status(PROV[p].name+' está pensando…');const t=await ask(p,sys,hist,live,imgs);if(t&&t.trim())return{text:t,via:PROV[p].name};throw new Error('vacío')}
+    try{status(PROV[p].name+(routeWhy&&p===chain[0]?' · la mejor para '+routeWhy+'…':' está pensando…'));const t=await ask(p,sys,hist,live,imgs);if(t&&t.trim())return{text:t,via:PROV[p].name};throw new Error('vacío')}
     catch(e){lastErr=e;if(e&&e.code==='not_granted')throw e;if(chain.length>1)toast(PROV[p].name+' falló, probando otra mente…',2200)}
   }
   throw lastErr||new Error('fallo');
@@ -816,7 +828,15 @@ async function send(text){
     b.innerHTML=md(shown);setMeta(b,'vía '+r.via+' · '+hhmm());
     const rec={r:'a',t:shown,ts:Date.now()};
     const gm=/<imagen>([\s\S]*?)<\/imagen>/i.exec(r.text);
-    if(gm&&!IN_CLAUDE){const u=makeImgUrl(gm[1]);if(u){rec.img=[u];state.gallery=state.gallery||[];if(!state.gallery.includes(u))state.gallery.push(u);showImage(b,u,false)}else b.insertAdjacentHTML('beforeend','<p class="err">Llegaste al límite de imágenes de hoy ('+IMG_LIMIT+'). Mañana vuelve a estar disponible.</p>')}
+    if(gm&&!IN_CLAUDE){
+      const pr=(gm[1]||'').trim().slice(0,600),t0=imgToday();
+      if(pr&&t0.n>=IMG_LIMIT)b.insertAdjacentHTML('beforeend','<p class="err">Llegaste al límite de imágenes de hoy ('+IMG_LIMIT+'). Mañana vuelve a estar disponible.</p>');
+      else if(pr){
+        let u,opts={prompt:pr};
+        if(avail('gemini')&&gImgBad<2){try{localStorage.setItem(t0.k,String(t0.n+1))}catch(e){}u='idb:g'+uid();opts.onFallback=pu=>{rec.img=[pu];state.gallery=(state.gallery||[]).map(x=>x===u?pu:x);save()}}
+        else u=makeImgUrl(pr);
+        rec.img=[u];state.gallery=state.gallery||[];if(!state.gallery.includes(u))state.gallery.push(u);showImage(b,u,false,opts)}
+    }
     state.msgs.push(rec);applyMemory(r.text);save();maybeFold();
     return shown;
   }catch(e){
@@ -849,9 +869,8 @@ function paintModes(){
   const box=$('#modes');box.innerHTML='';
   MODES.forEach(([id,lab])=>{
     if(id==='claude'&&!sampleFn)return;
-    if(LOCKED&&id!=='auto')return;
     const ok=id==='auto'?enabled().length>0:id==='conclave'?enabled().length>=2:avail(id);
-    const b=document.createElement('button');b.className='mode'+(cfg.mode===id?' on':'')+(ok?'':' off');b.textContent=lab;
+    const b=document.createElement('button');b.className='mode'+(cfg.mode===id?' on':'')+(ok?'':' off');b.textContent=lab;if(id==='auto')b.title='Elige la mejor IA para cada petición';
     b.onclick=()=>{if(!ok){toast(id==='conclave'?'El Cónclave necesita al menos 2 mentes conectadas':'Conecta '+lab+' en Ajustes → Mentes',3200);return}cfg.mode=id;saveCfg();paintModes()};
     box.appendChild(b);
   });
@@ -1012,14 +1031,44 @@ else micBtn.onclick=()=>{
   try{recog.start()}catch(e){micBtn.classList.remove('on');recog=null}};
 const IMG_LIMIT=8;
 function imgToday(){const k='zenaris-img-'+new Date().toISOString().slice(0,10);let n=0;try{n=+localStorage.getItem(k)||0}catch(e){}return{k,n}}
+const pollUrl=p=>'https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&model=flux&seed='+Math.floor(Math.random()*1e6);
 function makeImgUrl(p){p=(p||'').trim().slice(0,600);if(!p)return null;const t=imgToday();if(t.n>=IMG_LIMIT)return null;
   try{localStorage.setItem(t.k,String(t.n+1))}catch(e){}
-  return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&model=flux&seed='+Math.floor(Math.random()*1e6)}
-function showImage(b,url,lazy){
+  return pollUrl(p)}
+/* imágenes locales (IndexedDB) + generación con Gemini */
+let _db=null,gImgBad=0;
+function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('zenaris-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function idbPut(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('i','readwrite');t.objectStore('i').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('i').objectStore('i').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function imgSrc(u){if(!/^idb:/.test(u))return u;const b=await idbGet(u.slice(4));return b?URL.createObjectURL(b):null}
+async function geminiImage(prompt){
+  const model='gemini-2.5-flash-image',key=(cfg.keys.gemini||'').trim();
+  const url=PROXY?`${PROXY}/gemini/v1beta/models/${model}:generateContent`:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),50000);
+  let res;try{res=await fetch(url,{method:'POST',signal:ac.signal,headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:'Genera una imagen: '+prompt}]}],generationConfig:{responseModalities:['IMAGE']}})})}finally{clearTimeout(tm)}
+  if(!res.ok)throw new Error('img '+res.status);
+  const j=await res.json();const part=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.find(x=>x.inlineData&&x.inlineData.data);
+  if(!part)throw new Error('sin imagen');
+  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:'+(part.inlineData.mimeType||'image/png')+';base64,'+part.inlineData.data});
+  const sc=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.88));
+}
+function showImage(b,url,lazy,opts){
   const d=document.createElement('div');d.className='gen';b.insertAdjacentElement('afterend',d);
-  const load=()=>{d.innerHTML='<span class="gl">Forjando imagen…</span>';const g=new Image();g.alt='Imagen generada por Zenaris';
-    g.onload=()=>{d.innerHTML='';d.appendChild(g);toBottom()};
-    g.onerror=()=>{d.innerHTML='<span class="err">No pude generar la imagen ahora. El servicio gratuito hace pausas; pídemela de nuevo en unos segundos.</span>'};g.src=url};
+  const fail=()=>{d.innerHTML='<span class="err">No pude generar la imagen ahora. El servicio gratuito hace pausas; pídemela de nuevo en unos segundos.</span>'};
+  const load=async()=>{d.innerHTML='<span class="gl">Forjando imagen…</span>';let src=url;
+    if(/^idb:/.test(url)){
+      let blob=null;try{blob=await idbGet(url.slice(4))}catch(e){}
+      if(!blob&&opts&&opts.prompt){
+        try{blob=await geminiImage(opts.prompt);await idbPut(url.slice(4),blob)}catch(e){gImgBad++;blob=null}
+        if(!blob){src=pollUrl(opts.prompt);opts.onFallback&&opts.onFallback(src)}
+      }
+      if(blob)src=URL.createObjectURL(blob);
+      else if(!/^http/.test(src)){d.innerHTML='<span class="err">Esta imagen se creó en otro dispositivo y no está disponible aquí.</span>';return}
+    }
+    const g=new Image();g.alt='Imagen generada por Zenaris';
+    g.onload=()=>{d.innerHTML='';d.appendChild(g);toBottom()};g.onerror=fail;g.src=src};
   if(lazy){const bt=document.createElement('button');bt.className='showimg';bt.textContent='🖼 Mostrar imagen generada';bt.onclick=load;d.appendChild(bt)}else load();
 }
 
@@ -1090,7 +1139,7 @@ function paintPT(){
   if(!box.children.length)box.innerHTML='<div class="empty">Aún no hay cartas. Cuando llegue una fecha especial, aparecerá aquí 💜</div>';
   const g=$('#ptGal');g.innerHTML='';const imgs=(state.gallery||[]).slice();
   if(!imgs.length)g.innerHTML='<div class="empty" style="grid-column:1/-1">Aún no hay imágenes. Pídeme que cree una ✨</div>';
-  imgs.slice(-120).reverse().forEach(u=>{const im=document.createElement('img');im.loading='lazy';im.src=u;im.onclick=()=>window.open(u,'_blank','noopener');g.appendChild(im)});
+  imgs.slice(-120).reverse().forEach(u=>{const im=document.createElement('img');g.appendChild(im);imgSrc(u).then(src=>{if(!src){im.remove();return}im.src=src;im.onclick=()=>window.open(src,'_blank','noopener')}).catch(()=>im.remove())});
 }
 function openPT(mode){closeHist();paintPT();$('#ptLetter').classList.add('hidden');$('#ptBack').classList.remove('hidden');
   $('#ptCartas').classList.toggle('hidden',mode!=='cartas');$('#ptGalWrap').classList.toggle('hidden',mode!=='gal');
