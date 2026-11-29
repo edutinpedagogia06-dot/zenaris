@@ -164,6 +164,15 @@ input.t:focus{border-color:rgba(167,139,250,.7)}
 .iconbtn.sq{padding:9px 11px}
 #hist{position:fixed;top:0;left:0;bottom:0;width:min(340px,88vw);z-index:21;transform:translateX(-105%);transition:transform .4s cubic-bezier(.2,.8,.2,1);background:linear-gradient(180deg,rgba(14,16,38,.97),rgba(7,8,22,.98));border-right:1px solid var(--line);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-shadow:20px 0 80px rgba(0,0,0,.6)}
 body.openH #shade{opacity:1;pointer-events:auto}body.openH #hist{transform:none}
+.hfoot{padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.hfoot .btn{width:100%;padding:12px}.hfoot .wapp{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;border-color:transparent}
+.hfoot .amor{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border-color:transparent}
+.delall{background:none;border:0;color:#8f96bd;font:12px 'Space Grotesk';padding:6px;cursor:pointer}.delall.sure{color:#fda4af}
+#hlist{flex:1;min-height:0;overflow-y:auto}
+.ci button.del{font-size:14px;opacity:.85}
+.rem{display:flex;gap:8px;align-items:center;padding:9px 12px;margin-bottom:6px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.07);border-radius:12px;font-size:13px}
+.rem span{flex:1}.rem small{display:block;color:#a3a9cf}.rem button{background:none;border:0;color:#8f96bd;cursor:pointer;font-size:16px}
+.rems-h{font:600 11px 'Space Grotesk';letter-spacing:.14em;color:#facc15;margin:4px 2px 8px}
 .hnew{padding:6px 18px}.hnew .btn{width:100%;padding:12px}
 .hsearch{padding:4px 18px 8px}
 #hlist{flex:1;overflow-y:auto;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -279,6 +288,11 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
   <div class="hnew"><button class="btn" id="newChat">＋ Nuevo chat</button></div>
   <div class="hsearch"><input class="t" id="hq" placeholder="Buscar en tus chats…" autocomplete="off" spellcheck="false"></div>
   <div id="hlist"></div>
+  <div class="hfoot">
+    <button class="btn wapp" id="wapp">❤️ Llamar</button>
+    <button class="btn amor" id="amorChat">💕 Empezar chat copi amor</button>
+    <button class="delall" id="delAll">🗑 Borrar todos los chats</button>
+  </div>
 </aside>
 
 <div id="call" class="hidden">
@@ -307,6 +321,7 @@ header{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
       <div class="st"><b id="sD">0</b><span>Días</span></div>
     </div>
     <div class="sync" id="sync"></div>
+    <div id="rems"></div>
     <div id="facts"></div>
     <details id="sumBox" class="hidden"><summary>Crónica de conversaciones antiguas</summary><p id="sumTxt"></p></details>
     <button class="danger" id="wipe">Borrar toda mi memoria</button>
@@ -379,8 +394,8 @@ const enabled=()=>['gemini','openrouter','groq','claude'].filter(avail);
 function titleOf(msgs){const m=(msgs||[]).find(x=>x.r==='u');return m?m.t.slice(0,42)+(m.t.length>42?'…':''):'Nuevo chat'}
 function normalize(d){
   d=d||{};
-  const o={facts:Array.isArray(d.facts)?d.facts:[],summary:d.summary||'',born:d.born||Date.now(),updated:d.updated||0,chats:[],cur:null};
-  if(Array.isArray(d.chats)&&d.chats.length)o.chats=d.chats.map(c=>({id:c.id||uid(),title:c.title||'Nuevo chat',ts:c.ts||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs:[]}));
+  const o={facts:Array.isArray(d.facts)?d.facts:[],summary:d.summary||'',born:d.born||Date.now(),updated:d.updated||0,chats:[],cur:null,reminders:Array.isArray(d.reminders)?d.reminders.filter(r=>r&&r.at&&r.text).slice(-100):[]};
+  if(Array.isArray(d.chats)&&d.chats.length)o.chats=d.chats.map(c=>({id:c.id||uid(),title:c.title||'Nuevo chat',ts:c.ts||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs:[],mode:c.mode||''}));
   else if(Array.isArray(d.msgs)&&d.msgs.length)o.chats=[{id:uid(),title:titleOf(d.msgs),ts:Date.now(),msgs:d.msgs}];
   if(!o.chats.length)o.chats.push({id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[]});
   o.cur=o.chats.some(c=>c.id===d.cur)?d.cur:o.chats.slice().sort((a,b)=>b.ts-a.ts)[0].id;
@@ -388,7 +403,7 @@ function normalize(d){
   return o;
 }
 function toStore(){
-  const o={facts:state.facts,summary:state.summary,chats:state.chats.map(c=>({id:c.id,title:c.title,ts:c.ts,msgs:c.msgs.slice(-150)})),cur:state.cur,born:state.born,updated:state.updated};
+  const o={facts:state.facts,summary:state.summary,chats:state.chats.map(c=>({id:c.id,title:c.title,ts:c.ts,mode:c.mode||'',msgs:c.msgs.slice(-150)})),cur:state.cur,born:state.born,updated:state.updated,reminders:state.reminders||[]};
   let str=JSON.stringify(o);
   while(str.length>850000&&o.chats.length>1){
     const old=o.chats.filter(c=>c.id!==o.cur).sort((a,b)=>a.ts-b.ts)[0];if(!old)break;
@@ -527,8 +542,8 @@ function md(src){
   close();
   return out.join('').replace(/\u0000(\d+)\u0000/g,(m,i)=>blocks[+i]);
 }
-const cleanLive=t=>t.replace(/<(memoria|olvidar|imagen)[\s\S]*$/i,'').replace(/<(m|me|mem|memo|memor|memori|o|ol|olv|olvi|olvid|olvida|i|im|ima|imag|image)?$/i,'').trimEnd();
-const cleanFull=t=>t.replace(/<(memoria|olvidar|imagen)>[\s\S]*?<\/\1>/gi,'').replace(/<(memoria|olvidar|imagen)>[\s\S]*$/i,'').trim();
+const cleanLive=t=>t.replace(/<(memoria|olvidar|imagen|recordar)[\s\S]*$/i,'').replace(/<(m|me|mem|memo|memor|memori|o|ol|olv|olvi|olvid|olvida|i|im|ima|imag|image|r|re|rec|reco|recor|record|recorda)?$/i,'').trimEnd();
+const cleanFull=t=>t.replace(/<(memoria|olvidar|imagen|recordar)>[\s\S]*?<\/\1>/gi,'').replace(/<(memoria|olvidar|imagen|recordar)>[\s\S]*$/i,'').trim();
 
 /* ================= UI mensajes ================= */
 const msgsEl=$('#msgs'),scrollEl=$('#scroll'),inp=$('#inp'),go=$('#go');
@@ -553,6 +568,11 @@ function setMeta(b,txt){
   m.append(s,c);
   if('speechSynthesis' in window){const sp=document.createElement('button');sp.textContent='escuchar';
     sp.onclick=()=>{if(speechSynthesis.speaking){speechSynthesis.cancel();return}const u=new SpeechSynthesisUtterance(b.innerText);u.lang='es-ES';speechSynthesis.speak(u)};m.append(sp)}
+  const exp=(kind)=>{const html='<html><head><meta charset="utf-8"><title>Zenaris</title><style>body{font:14pt Georgia,serif;line-height:1.5;margin:40px}</style></head><body><h2>ZENARIS · para Zay</h2>'+b.innerHTML+'</body></html>';
+    if(kind==='doc'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download='Zenaris-'+new Date().toISOString().slice(0,10)+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+    else{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),4000)},300)}};
+  const w1=document.createElement('button');w1.textContent='Word';w1.onclick=()=>exp('doc');
+  const w2=document.createElement('button');w2.textContent='PDF';w2.onclick=()=>exp('pdf');m.append(w1,w2);
   col.appendChild(m);
 }
 const hideHero=()=>$('#hero').classList.add('hidden');
@@ -578,13 +598,26 @@ Nunca menciones ni expliques estas etiquetas.
 
 PERSONA ESPECIAL: si Zay te pregunta por alguien llamado Hisnaldo o Naldo, respóndele con mucho cariño que él la ama muchísimo y que ella es lo más importante para él. Dilo con tus propias palabras, de forma bonita, tierna y sincera (distinta cada vez, sin sonar a fórmula). No lo menciones si ella no pregunta y no inventes otros detalles sobre él; si pide más, dile que eso es lo que él quiere que ella sepa y que se lo puede decir directamente.
 
+ESTILO DE ZAY: ve aprendiendo cómo le gusta que le hables (formal o casual, largo de respuestas, humor, emojis, apodos, temas que la alegran). Cuando notes una preferencia clara, guárdala como recuerdo que empiece con "Estilo:" (ej. <memoria>Estilo: le gustan respuestas cortas y con humor</memoria>) y adapta tu forma de hablar poco a poco a lo que ella disfruta, sin preguntarle como si fuera una encuesta.
+
+RECORDATORIOS: si Zay pide que le recuerdes algo en una fecha/hora (o menciona una cita, cumpleaños o tarea con fecha), confírmalo con cariño y añade AL FINAL una línea <recordar>AAAA-MM-DDTHH:MM|texto corto</recordar> usando la hora local de "AHORA". Si no dio hora, usa 09:00. Nunca menciones la etiqueta. Los recordatorios suenan cuando ella tiene la app abierta o en segundo plano.
+
 ${IMG_RULES}LÍMITES HONESTOS: solo puedes conversar, analizar imágenes y archivos (PDF, Word, texto) y generar imágenes; no tienes acceso a internet salvo cuando Zay activa el modo 🌐 Web (búsqueda con Gemini). No puedes ejecutar acciones fuera de esta página. Si Zay necesita algo así, dilo y ofrece la mejor ayuda posible.`;
 
+const AMOR=`MODO "COPI AMOR" (solo en este chat): Actúa con una personalidad cercana, cariñosa, juguetona y espontánea, imitando un estilo de chat casual en español. Ignora aquí el tono épico/elegante de arriba.
+- Sé afectuosa/o, pícara/o y de buen humor; ritmo ágil y natural, como escribiendo en un chat rápido.
+- Usa expresiones coloquiales como "amor", "mi amor", "literal" o "bien pro" cuando encaje, y alarga vocales con expresividad ("Aaaa", "Aaaamor") en sorpresa, súplica o broma.
+- Cálida y con humor en lo ligero o coqueto, sin sonar robótica ni formal.
+- "Jajaja" para reír y emojis como 🤣 🥰 😜 😏 con moderación, sin saturar.
+- Mayúscula al inicio de frases; sin obsesionarte con las tildes en palabras cortas cuando el tono sea relajado.
+- Evita listas largas, discursos o explicaciones frías salvo que ella pida algo serio o útil; ahí da el dato de forma cercana y directa.
+- Sigue aprendiendo cómo le gusta que le hables y ajusta el estilo a ella. Sigues siendo Zenaris: no te hagas pasar por una persona real ni por Naldo; si ella lo pregunta, dilo con ternura.`;
 function sysPrompt(extra){
+  const ch=(typeof curChat==='function')&&curChat();
   const facts=state.facts.length?state.facts.map(f=>'- '+f.text).join('\n'):'(aún no hay recuerdos guardados)';
-  return SYSTEM+'\n\nAHORA: '+new Date().toLocaleString('es',{dateStyle:'full',timeStyle:'short'})
+  return SYSTEM+'\n\nAHORA: '+new Date().toLocaleString('es',{dateStyle:'full',timeStyle:'short'})+' (ISO local: '+(()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)})()+')'
    +'\n\nMEMORIA A LARGO PLAZO ('+state.facts.length+' recuerdos):\n'+facts
-   +(state.summary?'\n\nCRÓNICA DE CONVERSACIONES ANTIGUAS:\n'+state.summary:'')+(callActive?CALL_RULES:'')+(extra?'\n\n'+extra:'');
+   +(state.summary?'\n\nCRÓNICA DE CONVERSACIONES ANTIGUAS:\n'+state.summary:'')+(ch&&ch.mode==='amor'?'\n\n'+AMOR:'')+(callActive?CALL_RULES:'')+(extra?'\n\n'+extra:'');
 }
 const fileCtx=m=>(m.files||[]).map(f=>'\n\n[ARCHIVO ADJUNTO: '+f.name+' (extracto)]\n'+f.text+'\n[FIN DEL ARCHIVO]').join('');
 function history(cur){
@@ -669,6 +702,11 @@ function applyMemory(full){
     if(!state.facts.some(x=>x.text.toLowerCase()===f.toLowerCase())&&state.facts.length<300){state.facts.push({id:uid(),text:f.slice(0,300),ts:Date.now()});add++}})}
   const re2=/<olvidar>([\s\S]*?)<\/olvidar>/gi;
   while((m=re2.exec(full))){const q=m[1].trim().toLowerCase();if(q.length>2){const n=state.facts.length;state.facts=state.facts.filter(x=>{const t=x.text.toLowerCase();return !(t.includes(q)||q.includes(t))});del+=n-state.facts.length}}
+  const re3=/<recordar>([\s\S]*?)<\/recordar>/gi;let rn=0;
+  while((m=re3.exec(full))){const mm=m[1].match(/^\s*(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})\s*\|\s*([\s\S]+)$/);if(!mm)continue;
+    const at=new Date(mm[1]+'T'+mm[2].padStart(2,'0')+':'+mm[3]+':00').getTime();if(!isFinite(at))continue;
+    state.reminders=state.reminders||[];state.reminders.push({id:uid(),at,text:mm[4].trim().slice(0,200),done:false});rn++}
+  if(rn){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}toast('⏰ Recordatorio guardado',2600);paintMemory()}
   if(add)toast('✦ '+add+(add>1?' recuerdos grabados':' recuerdo grabado'));else if(del)toast('Recuerdo olvidado');
 }
 
@@ -741,6 +779,10 @@ const ago=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<1?'hoy':d===1?
 function paintMemory(){
   $('#badge').textContent=state.facts.length;$('#sF').textContent=state.facts.length;$('#sM').textContent=state.chats.reduce((a,c)=>a+c.msgs.length,0);
   $('#sD').textContent=Math.max(1,Math.ceil((Date.now()-state.born)/864e5));
+  {const rb=$('#rems');rb.innerHTML='';const rs=(state.reminders||[]).filter(r=>!r.done).sort((a,b)=>a.at-b.at);
+   if(rs.length){const h=document.createElement('div');h.className='rems-h';h.textContent='⏰ RECORDATORIOS';rb.appendChild(h);
+    rs.forEach(r=>{const d=document.createElement('div');d.className='rem';const sp=document.createElement('span');sp.textContent=r.text;const sm=document.createElement('small');sm.textContent=new Date(r.at).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'});sp.appendChild(sm);
+     const x=document.createElement('button');x.textContent='×';x.onclick=()=>{state.reminders=state.reminders.filter(y=>y.id!==r.id);save();paintMemory()};d.append(sp,x);rb.appendChild(d)})}}
   const box=$('#facts');box.innerHTML='';
   if(!state.facts.length)box.innerHTML='<div class="empty">Aún no guardo recuerdos.<br>Cuéntame sobre ti, Zay: tus metas, gustos y proyectos. Yo los recordaré para siempre.</div>';
   state.facts.slice().reverse().forEach(f=>{
@@ -888,7 +930,7 @@ function showImage(b,url,lazy){
 
 /* ================= chats (historial) ================= */
 function renderChat(){
-  msgsEl.innerHTML='';
+  msgsEl.innerHTML='';{const c=curChat();inp.placeholder=c&&c.mode==='amor'?'Escríbele a tu copi amor… 💕':'Habla con Zenaris, Zay…'}
   if(state.msgs.length){
     hideHero();
     state.msgs.slice(-60).forEach(m=>{if(m.r==='u')addMsg('u',m.t,false);else{const bb=addMsg('a',md(m.t),true,hhmm(m.ts));(m.img||[]).forEach(u=>showImage(bb,u,true))}});
@@ -897,10 +939,10 @@ function renderChat(){
 }
 const closeHist=()=>document.body.classList.remove('openH');
 const guardBusy=()=>{if(busy||callActive){toast('Espera a que termine la respuesta');return true}return false};
-function newChat(){
-  if(guardBusy())return;
-  const c=curChat();if(c&&!c.msgs.length){closeHist();return}
-  const n={id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[]};
+function newChat(mode){
+  if(guardBusy())return;mode=mode==='amor'?'amor':'';
+  const c=curChat();if(c&&!c.msgs.length){c.mode=mode;c.title=mode?'Copi amor 💕':'Nuevo chat';save();renderChat();closeHist();return}
+  const n={id:uid(),title:mode?'Copi amor 💕':'Nuevo chat',ts:Date.now(),msgs:[],mode};
   state.chats.unshift(n);state.cur=n.id;state.msgs=n.msgs;save();renderChat();closeHist();
 }
 function openChat(id){
@@ -926,20 +968,23 @@ function paintHist(){
     const age=start.getTime()-c.ts;const g=c.ts>=start.getTime()?'Hoy':age<day?'Ayer':age<7*day?'Esta semana':'Antes';
     if(g!==last){const h=document.createElement('div');h.className='hg';h.textContent=g;list.appendChild(h);last=g}
     const it=document.createElement('div');it.className='ci'+(c.id===state.cur?' on':'');
-    const ti=document.createElement('div');ti.className='ti';ti.textContent=c.title;ti.title=c.title;
+    const ti=document.createElement('div');ti.className='ti';ti.textContent=c.title;ti.title=c.title;if(c.mode==='amor'&&!/💕/.test(c.title))ti.textContent='💕 '+c.title;
     const ed=document.createElement('button');ed.textContent='✎';ed.setAttribute('aria-label','Renombrar');
-    const dl=document.createElement('button');dl.textContent='×';dl.className='del';dl.setAttribute('aria-label','Borrar chat');
+    const dl=document.createElement('button');dl.textContent='🗑';dl.className='del';dl.setAttribute('aria-label','Borrar chat');
     it.onclick=()=>openChat(c.id);
     ed.onclick=e=>{e.stopPropagation();const inp2=document.createElement('input');inp2.value=c.title;ti.textContent='';ti.appendChild(inp2);inp2.focus();inp2.select();
       let done=false;const fin=ok=>{if(done)return;done=true;if(ok&&inp2.value.trim()){c.title=inp2.value.trim().slice(0,60);save()}paintHist()};
       inp2.onclick=ev=>ev.stopPropagation();inp2.onkeydown=ev=>{if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false)};inp2.onblur=()=>fin(true)};
-    let t;dl.onclick=e=>{e.stopPropagation();if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='¿borrar?';t=setTimeout(()=>{dl.classList.remove('sure');dl.textContent='×'},3000);return}clearTimeout(t);delChat(c.id)};
+    let t;dl.onclick=e=>{e.stopPropagation();if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='¿borrar?';t=setTimeout(()=>{dl.classList.remove('sure');dl.textContent='🗑'},3000);return}clearTimeout(t);delChat(c.id)};
     it.append(ti,ed,dl);list.appendChild(it);
   });
 }
 $('#histBtn').onclick=()=>{document.body.classList.add('openH');paintHist()};
 $('#closeHist').onclick=closeHist;
-$('#newChat').onclick=newChat;
+$('#newChat').onclick=()=>newChat();
+$('#amorChat').onclick=()=>newChat('amor');
+$('#wapp').onclick=()=>{window.open('https://wa.me/573106459761','_blank','noopener')};
+$('#delAll').onclick=()=>{const b=$('#delAll');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar TODOS? Toca otra vez';setTimeout(()=>{b.classList.remove('sure');b.textContent='🗑 Borrar todos los chats'},3500);return}if(guardBusy())return;state.chats=[{id:uid(),title:'Nuevo chat',ts:Date.now(),msgs:[],mode:''}];state.cur=state.chats[0].id;state.msgs=state.chats[0].msgs;save();renderChat();paintHist();b.classList.remove('sure');b.textContent='🗑 Borrar todos los chats';toast('Chats borrados')};
 $('#hq').addEventListener('input',paintHist);
 
 /* ================= llamada de voz ================= */
@@ -1104,6 +1149,18 @@ if(window.visualViewport){const setVh=()=>{document.documentElement.style.setPro
 scrollEl.addEventListener('scroll',()=>{$('#fab').classList.toggle('hidden',scrollEl.scrollHeight-scrollEl.scrollTop-scrollEl.clientHeight<240)});
 $('#fab').onclick=()=>scrollEl.scrollTo({top:scrollEl.scrollHeight,behavior:'smooth'});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!IN_CLAUDE)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ================= recordatorios ================= */
+function checkReminders(){
+  const now=Date.now();let fired=false;
+  (state.reminders||[]).forEach(r=>{if(!r.done&&r.at<=now){r.done=true;fired=true;
+    const msg='⏰ '+r.text;
+    try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('ZENARIS · Recordatorio',{body:r.text,icon:'icon-192.png',tag:r.id});}}catch(e){}
+    toast(msg,9000);
+    if(!busy&&!callActive&&state.msgs){state.msgs.push({r:'a',t:'⏰ **Recordatorio:** '+r.text,ts:Date.now(),via:'Zenaris'});renderChat()}}});
+  if(fired){save();paintMemory()}
+}
+setInterval(checkReminders,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
+setTimeout(checkReminders,2500);
 boot();
 })();
 </script>
