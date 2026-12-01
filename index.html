@@ -407,7 +407,7 @@ const LOCKED=!!(PRESET.proxy||PRESET.keys.gemini||PRESET.keys.groq||PRESET.keys.
 
 /* ================= configuración ================= */
 let cfg={keys:{gemini:'',groq:'',openrouter:''},
-  models:{gemini:'gemini-2.5-flash',groq:'llama-3.3-70b-versatile',openrouter:'openrouter/auto'},
+  models:{gemini:'gemini-2.5-flash',groq:'openai/gpt-oss-120b',openrouter:'openrouter/auto'},
   fb:{apiKey:'',projectId:'mi-bebe-e62f9',email:'',refresh:''},mode:'auto'};
 try{const r=JSON.parse(localStorage.getItem(CFG)||'null');if(r){cfg.keys={...cfg.keys,...r.keys};cfg.models={...cfg.models,...r.models};cfg.fb={...cfg.fb,...r.fb};cfg.mode=r.mode||'auto'}}catch(e){}
 const saveCfg=()=>{if(LOCKED)return;try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
@@ -722,7 +722,24 @@ async function readSSE(res,pick,onDelta){
   return full;
 }
 async function httpFail(name,res){let t='';try{t=(await res.text()).slice(0,180)}catch(e){}throw Object.assign(new Error(name+' '+res.status+' '+t),{code:'http'})}
+const GROQ_TEXT=['openai/gpt-oss-120b','qwen/qwen3.6-27b','openai/gpt-oss-20b'],GROQ_VIS=['meta-llama/llama-4-scout-17b-16e-instruct','meta-llama/llama-4-maverick-17b-128e-instruct','qwen/qwen3.6-27b'],groqGood={};
 const GROQ_VISION='meta-llama/llama-4-scout-17b-16e-instruct';
+const GEM_TEXT=['gemini-3.6-flash','gemini-3.5-flash','gemini-3.7-flash','gemini-2.5-flash-lite','gemini-2.5-flash'];
+const GEM_IMG=['gemini-3.1-flash-image-preview','gemini-3.1-flash-image','gemini-2.5-flash-image'];
+const GEM_TTS=['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'];
+const gemGood={};
+async function gemFetch(kind,list,method,body,signal){
+  const key=(cfg.keys.gemini||'').trim(),good=gemGood[kind];
+  const order=good?[good,...list.filter(m=>m!==good)]:list;let res;
+  for(const m of order){
+    const url=(PROXY?PROXY+'/gemini':'https://generativelanguage.googleapis.com')+'/v1beta/models/'+encodeURIComponent(m)+':'+method+(method==='streamGenerateContent'?'?alt=sse':'');
+    res=await fetch(url,{method:'POST',signal,headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+    if(res.status===404||res.status===429)continue; // modelo retirado o sin cuota: probar el siguiente
+    if(res.ok)gemGood[kind]=m;
+    return res;
+  }
+  return res;
+}
 async function ask(p,sys,hist,onDelta,imgs){
   if(p==='claude'){
     const input=[{role:'user',content:sys+'\n\n[Fin de instrucciones. Sigue la conversación real con Zay.]'},{role:'assistant',content:'Núcleo en línea. Memoria cargada. Listo para Zay.'},...hist];
@@ -731,10 +748,7 @@ async function ask(p,sys,hist,onDelta,imgs){
   const key=(cfg.keys[p]||'').trim(),model=(cfg.models[p]||'').trim();
   if(p==='gemini'){
     const gcontents=hist.map((m,i)=>{const parts=[{text:m.content}];if(imgs&&imgs.length&&i===hist.length-1&&m.role==='user')imgs.forEach(im=>parts.push({inlineData:{mimeType:'image/jpeg',data:im.b64}}));return{role:m.role==='assistant'?'model':'user',parts}});
-    const gurl=PROXY?`${PROXY}/gemini/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`:`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
-    const res=await fetch(gurl,{method:'POST',
-      headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:gcontents,generationConfig:{temperature:.8},...(webOn?{tools:[{google_search:{}}]}:{})})});
+    const res=await gemFetch('text',GEM_TEXT,'streamGenerateContent',{systemInstruction:{parts:[{text:sys}]},contents:gcontents,generationConfig:{temperature:.8},...(webOn?{tools:[{google_search:{}}]}:{})});
     if(!res.ok)await httpFail('Gemini',res);
     return readSSE(res,j=>((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(x=>x.text||'').join(''),onDelta);
   }
@@ -745,7 +759,14 @@ async function ask(p,sys,hist,onDelta,imgs){
   else{headers.Authorization='Bearer '+key;if(p==='openrouter'){headers['HTTP-Referer']=location.origin||'https://zenaris.app';headers['X-Title']='Zenaris'}}
   const hasI=!!(imgs&&imgs.length);
   const omsgs=hist.map((m,i)=>(hasI&&i===hist.length-1&&m.role==='user')?{role:'user',content:[{type:'text',text:m.content},...imgs.map(im=>({type:'image_url',image_url:{url:im.dataUrl}}))]}:m);
-  const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({model:(hasI&&p==='groq')?GROQ_VISION:model,stream:true,messages:[{role:'system',content:sys},...omsgs]})});
+  const gl=p==='groq'?(hasI?GROQ_VIS:GROQ_TEXT):[model];const gg=groqGood[hasI?'v':'t'];
+  const order=p==='groq'&&gg?[gg,...gl.filter(m=>m!==gg)]:gl;let res;
+  for(const m of order){
+    res=await fetch(url,{method:'POST',headers,body:JSON.stringify({model:m,stream:true,messages:[{role:'system',content:sys},...omsgs]})});
+    if(p==='groq'&&!res.ok){const tx=await res.clone().text().catch(()=>'');if(res.status===404||res.status===429||(res.status===400&&/model|decommission/i.test(tx)))continue}
+    if(p==='groq'&&res.ok)groqGood[hasI?'v':'t']=m;
+    break;
+  }
   if(!res.ok)await httpFail(PROV[p].name,res);
   return readSSE(res,j=>j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content||'',onDelta);
 }
@@ -785,9 +806,10 @@ async function think(text,live,status,imgs,fileTxt){
     }
   }
   let lastErr;
+  const fails=[];
   for(const p of chain){
-    try{status(PROV[p].name+(routeWhy&&p===chain[0]?' · la mejor para '+routeWhy+'…':' está pensando…'));const t=await ask(p,sys,hist,live,imgs);if(t&&t.trim())return{text:t,via:PROV[p].name};throw new Error('vacío')}
-    catch(e){lastErr=e;if(e&&e.code==='not_granted')throw e;if(chain.length>1)toast(PROV[p].name+' falló, probando otra mente…',2200)}
+    try{status(PROV[p].name+(routeWhy&&p===chain[0]?' · la mejor para '+routeWhy+'…':' está pensando…'));const t=await ask(p,sys,hist,live,imgs);if(t&&t.trim())return{text:t,via:PROV[p].name+(fails.length?' · ⚠ '+fails.join('; '):'')};throw new Error('vacío')}
+    catch(e){lastErr=e;if(e&&e.code==='not_granted')throw e;fails.push(PROV[p].name+' falló: '+String(e&&e.message||e).replace(/\s+/g,' ').slice(0,90));if(chain.length>1)toast(PROV[p].name+' falló, probando otra mente…',2200)}
   }
   throw lastErr||new Error('fallo');
 }
@@ -1045,11 +1067,8 @@ async function idbPut(k,v){const db=await idb();return new Promise((res,rej)=>{c
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('i').objectStore('i').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function imgSrc(u){if(!/^idb:/.test(u))return u;const b=await idbGet(u.slice(4));return b?URL.createObjectURL(b):null}
 async function geminiImage(prompt){
-  const model='gemini-2.5-flash-image',key=(cfg.keys.gemini||'').trim();
-  const url=PROXY?`${PROXY}/gemini/v1beta/models/${model}:generateContent`:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),50000);
-  let res;try{res=await fetch(url,{method:'POST',signal:ac.signal,headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:'Genera una imagen: '+prompt}]}],generationConfig:{responseModalities:['IMAGE']}})})}finally{clearTimeout(tm)}
+  let res;try{res=await gemFetch('img',GEM_IMG,'generateContent',{contents:[{parts:[{text:'Genera una imagen: '+prompt}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}},ac.signal)}finally{clearTimeout(tm)}
   if(!res.ok)throw new Error('img '+res.status);
   const j=await res.json();const part=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.find(x=>x.inlineData&&x.inlineData.data);
   if(!part)throw new Error('sin imagen');
@@ -1233,12 +1252,8 @@ function stopTTS(){try{if(ttsAudio){ttsAudio.onended=null;ttsAudio.pause();ttsAu
 if(window.speechSynthesis){const _c=speechSynthesis.cancel.bind(speechSynthesis);speechSynthesis.cancel=()=>{stopTTS();_c()}}
 async function gTTS(text){
   if(IN_CLAUDE||!avail('gemini')||ttsBad>=2)throw new Error('no tts');
-  const model='gemini-2.5-flash-preview-tts';
-  const url=PROXY?`${PROXY}/gemini/v1beta/models/${model}:generateContent`:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const key=(cfg.keys.gemini||'').trim();
   const ac=new AbortController();setTimeout(()=>ac.abort(),9000);
-  const res=await fetch(url,{method:'POST',signal:ac.signal,headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:'Di con voz cálida, natural, cercana y tranquila, en español: '+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
+  const res=await gemFetch('tts',GEM_TTS,'generateContent',{contents:[{parts:[{text:'Di con voz cálida, natural, cercana y tranquila, en español: '+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}},ac.signal);
   if(!res.ok){ttsBad++;throw new Error('tts '+res.status)}
   const j=await res.json();const b64=j.candidates[0].content.parts[0].inlineData.data;
   const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
@@ -1288,11 +1303,8 @@ function toWav16(chunks,sr){
   const u8=new Uint8Array(buf);let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(bin);
 }
 async function transcribe(b64){
-  const model=(cfg.models.gemini||'gemini-2.5-flash').trim(),key=(cfg.keys.gemini||'').trim();
-  const url=PROXY?`${PROXY}/gemini/v1beta/models/${encodeURIComponent(model)}:generateContent`:`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const ac=new AbortController();setTimeout(()=>ac.abort(),15000);
-  const res=await fetch(url,{method:'POST',signal:ac.signal,headers:PROXY?{'Content-Type':'application/json','x-zenaris-pass':PRESET.pass}:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:'Transcribe literalmente en español lo que dice la persona en este audio. Responde SOLO con la transcripción. Si no hay voz clara, responde vacío.'},{inlineData:{mimeType:'audio/wav',data:b64}}]}]})});
+  const res=await gemFetch('text',GEM_TEXT,'generateContent',{contents:[{parts:[{text:'Transcribe literalmente en español lo que dice la persona en este audio. Responde SOLO con la transcripción. Si no hay voz clara, responde vacío.'},{inlineData:{mimeType:'audio/wav',data:b64}}]}]},ac.signal);
   if(!res.ok)throw new Error('stt '+res.status);
   const j=await res.json();return(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('').trim();
 }
