@@ -1,5 +1,5 @@
 // ZENARIS · service worker: abre la app aunque no haya señal y se actualiza sola.
-const V = 'zenaris-v17';
+const V = 'zenaris-v19';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
